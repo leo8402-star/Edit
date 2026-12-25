@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Editer v10</title>
+  <title>Editer v11</title>
   <style>
     /* =====================================================================
        100% 오프라인 내장 CSS (외부 CDN 및 폰트 의존성 없음)
@@ -971,7 +971,7 @@
       <button onclick="showHelpModal()" class="help-circle-btn" title="도움말">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </button>
-      <span class="offline-pill">100% OFFLINE · v10</span>
+      <span class="offline-pill">100% OFFLINE · v11</span>
     </div>
 
     <div class="home-hero">
@@ -988,7 +988,7 @@
           </svg>
         </div>
       </div>
-      <h1 class="home-title">Editer<span class="version-pill">v10</span></h1>
+      <h1 class="home-title">Editer<span class="version-pill">v11</span></h1>
       <p class="home-sub">잘라내고, 배경사진을 열고, 자연스럽게 연결하세요</p>
     </div>
 
@@ -1031,7 +1031,7 @@
       <button onclick="goHome()" class="header-icon-btn" title="홈으로">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <span class="header-title">Editer<span class="version-pill">v10</span></span>
+      <span class="header-title">Editer<span class="version-pill">v11</span></span>
     </div>
 
     <div class="header-right">
@@ -1112,7 +1112,7 @@
     <div id="panel-move" class="tool-panel-content">
       <div class="panel-header">
         <span class="panel-title">✋ 위치 · 크기 · 회전 조절</span>
-        <span class="panel-hint">모서리를 당겨 크기 조절 · 숫자 입력 가능</span>
+        <span class="panel-hint">모서리=크기 · 위쪽 ↻ 핸들=회전</span>
       </div>
       <div class="slider-grid slider-grid-2">
         <div class="slider-row">
@@ -1349,7 +1349,7 @@
         <li><b>2. 1단계 잘라내기:</b> 상단의 [새 자르기]를 눌러 내 사진을 불러온 뒤, 손가락이나 마우스로 자를 영역의 윤곽을 둥글게 그려 잘라냅니다. 잘라낸 조각은 위쪽 덱에 쌓이고, 덱의 × 버튼으로 지울 수 있어요.</li>
         <li><b>3. 2단계 배경사진:</b> 잘라낸 뒤 위쪽 [배경사진]으로 붙여넣을 배경을 엽니다. 조각 위치·크기가 배경에 맞춰 비례 조정돼요. 배경을 먼저 여는 순서로 해도 됩니다.</li>
         <li><b>4. 3단계 자동 연결:</b> [피부 보정] 탭의 [자연스럽게 연결]을 누르면 피부·머리카락을 나눠 배경 바로 바깥 색에 맞추고 경계를 이어 붙입니다. 두 손가락으로 크기·회전을 조절하고, [원본 보기]를 길게 누르면 보정 전과 비교할 수 있어요.</li>
-        <li><b>5. 크기와 회전:</b> [이동/변형]에서 선택한 조각의 네 모서리 핸들을 당겨 비율을 유지하며 크기를 조절할 수 있고, 아래 숫자칸에 0.1 단위까지 직접 입력할 수도 있어요.</li>
+        <li><b>5. 크기와 회전:</b> [이동/변형]에서 선택한 조각의 네 모서리 핸들을 당겨 비율을 유지하며 크기를 조절하고, 조각 위쪽의 둥근 회전 핸들(↻)을 잡고 원형으로 끌면 바로 회전해요(0·45·90도 근처에서는 딱 붙어요). 아래 숫자칸에 0.1 단위까지 직접 입력할 수도 있어요.</li>
         <li><b>6. 문지르기 & 부분 지우개:</b> [문지르기]는 배경 이미지도 문지를 수 있어 경계를 가로지르면 배경색과 조각색이 서로 섞입니다. [부분 지우개]로 불필요한 가장자리를 지우거나 [복원하기]로 되살릴 수 있습니다.</li>
         <li><b>7. 경계 다듬기:</b> [부분 지우개] 탭의 [경계 다듬기]로 머리카락 경계를 문지르면 가닥은 살리고 배경이 묻은 테두리는 걷어냅니다. 크기와 강도는 아래 슬라이더로 조절해요.</li>
         <li><b>8. 자석 · 자동 탭 잘라내기:</b> 잘라내기 화면의 [🧲 자석](기본 켜짐)은 그리는 선을 윤곽에 붙여주고, [자동 탭]은 대상을 한 번 탭하면 영역을 자동으로 잡아요. 결과가 마음에 안 들면 [그리기]로 다시 그리면 됩니다.</li>
@@ -1400,6 +1400,7 @@
       lastLocalPos: null,
       smudgeBuffer: null,
       cornerDrag: null,       // 모서리 핸들 드래그 상태
+      rotateDrag: null,       // 회전 핸들 드래그 상태
       editHistory: [],        // 문지르기/지우개 획 단위 전역 히스토리(패치 저장)
       editHistoryIndex: -1,
       _stroke: null,          // 진행 중인 브러시 획 캡처
@@ -2640,6 +2641,45 @@
       return best;
     }
 
+    // 회전 핸들 위치: 조각 위쪽(화면 기준)에 띄우고, 위가 막히면 아래쪽으로.
+    // 캔버스 안에 항상 들어오게 보정해 헤더/하단 패널에 가려지지 않는다.
+    function rotationHandlePos(layer) {
+      if (!layer) return null;
+      const ds = Math.max(0.05, canvasDisplayScale());
+      const cs = layerCorners(layer);
+      const minY = Math.min(...cs.map(c => c.y));
+      const maxY = Math.max(...cs.map(c => c.y));
+      const offset = 42 / ds;          // 조각 가장자리에서 핸들 중심까지 (화면 42px)
+      const margin = 22 / ds;          // 핸들이 캔버스 안에 머물 여백 (화면 22px)
+      const W = mainCanvas.width, H = mainCanvas.height;
+      let side = 'top';
+      let hy = minY - offset;
+      if (hy < margin) {
+        const belowY = maxY + offset;
+        if (belowY <= H - margin || (H - maxY) > minY) { side = 'bottom'; hy = belowY; }
+      }
+      hy = Math.min(H - margin, Math.max(margin, hy));
+      const hx = Math.min(W - margin, Math.max(margin, layer.x));
+      return { x: hx, y: hy, anchorX: hx, anchorY: side === 'top' ? minY : maxY, side };
+    }
+    // 회전 핸들 히트 테스트 (화면 기준 반경 28px)
+    function hitTestRotationHandle(layer, cx, cy) {
+      if (!layer) return null;
+      const pos = rotationHandlePos(layer);
+      if (!pos) return null;
+      const tol = 28 / Math.max(0.05, canvasDisplayScale());
+      const d = Math.hypot(cx - pos.x, cy - pos.y);
+      return d <= tol ? { ...pos, dist: d } : null;
+    }
+    // 0/±45/±90/±135/180 근처(±3°) 자석 스냅
+    function snapRotation(deg) {
+      const targets = [0, 45, 90, 135, 180, -45, -90, -135, -180];
+      for (const t of targets) {
+        if (Math.abs(deg - t) <= 3) return t === -180 ? 180 : t;
+      }
+      return deg;
+    }
+
     function renderMainCanvas(hideOverlay = false) {
       const hint = document.getElementById('emptyHint');
       if (hint) hint.classList.toggle('hidden', state.hasBackground || state.layers.length > 0);
@@ -2665,6 +2705,65 @@
             mainCtx.fill();
             mainCtx.restore();
           });
+          // 회전 핸들: 연결선 + 원형 화살표 아이콘 (드래그 중 각도 표시)
+          const hp = rotationHandlePos(layer);
+          if (hp) {
+            const r = 17 / ds;
+            mainCtx.save();
+            mainCtx.beginPath();
+            mainCtx.moveTo(hp.anchorX, hp.anchorY);
+            mainCtx.lineTo(hp.x, hp.y);
+            mainCtx.lineWidth = 2 / ds;
+            mainCtx.strokeStyle = 'rgba(2, 132, 199, 0.85)';
+            mainCtx.stroke();
+            mainCtx.beginPath();
+            mainCtx.arc(hp.x, hp.y, r, 0, Math.PI * 2);
+            mainCtx.fillStyle = state.rotateDrag ? '#0284c7' : '#ffffff';
+            mainCtx.fill();
+            mainCtx.lineWidth = 2.5 / ds;
+            mainCtx.strokeStyle = '#0284c7';
+            mainCtx.stroke();
+            // 원형 화살표 (270° 호 + 화살촉)
+            const ir = r * 0.55;
+            const a0 = -Math.PI * 0.35, a1 = Math.PI * 1.15;
+            mainCtx.beginPath();
+            mainCtx.arc(hp.x, hp.y, ir, a0, a1);
+            mainCtx.lineWidth = 2.4 / ds;
+            mainCtx.strokeStyle = state.rotateDrag ? '#ffffff' : '#0284c7';
+            mainCtx.lineCap = 'round';
+            mainCtx.stroke();
+            const tipX = hp.x + Math.cos(a1) * ir, tipY = hp.y + Math.sin(a1) * ir;
+            const tang = a1 + Math.PI / 2;
+            const ah = 6.5 / ds;
+            mainCtx.beginPath();
+            mainCtx.moveTo(tipX + Math.cos(tang) * ah, tipY + Math.sin(tang) * ah);
+            mainCtx.lineTo(tipX + Math.cos(tang + 2.5) * ah * 0.8, tipY + Math.sin(tang + 2.5) * ah * 0.8);
+            mainCtx.lineTo(tipX + Math.cos(tang - 2.5) * ah * 0.8, tipY + Math.sin(tang - 2.5) * ah * 0.8);
+            mainCtx.closePath();
+            mainCtx.fillStyle = state.rotateDrag ? '#ffffff' : '#0284c7';
+            mainCtx.fill();
+            // 드래그 중 현재 각도 표시
+            if (state.rotateDrag && state.rotateDrag.layerId === layer.id) {
+              const label = `${Math.round(layer.rotation)}°`;
+              mainCtx.font = `700 ${13 / ds}px -apple-system, sans-serif`;
+              const tw = mainCtx.measureText(label).width;
+              const padX = 8 / ds, bh = 22 / ds;
+              let bx = hp.x - tw / 2 - padX;
+              let by = hp.side === 'top' ? hp.y - r - bh - 6 / ds : hp.y + r + 6 / ds;
+              bx = Math.min(mainCanvas.width - tw - padX * 2 - 4 / ds, Math.max(4 / ds, bx));
+              by = Math.min(mainCanvas.height - bh - 4 / ds, Math.max(4 / ds, by));
+              mainCtx.beginPath();
+              if (mainCtx.roundRect) mainCtx.roundRect(bx, by, tw + padX * 2, bh, bh / 2);
+              else mainCtx.rect(bx, by, tw + padX * 2, bh);
+              mainCtx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+              mainCtx.fill();
+              mainCtx.fillStyle = '#ffffff';
+              mainCtx.textAlign = 'center';
+              mainCtx.textBaseline = 'middle';
+              mainCtx.fillText(label, bx + tw / 2 + padX, by + bh / 2 + 1 / ds);
+            }
+            mainCtx.restore();
+          }
         }
       }
     }
@@ -3129,6 +3228,7 @@
         if (!layer) layer = hitTestLayer(mid.x, mid.y) || hitTestLayer(a.x, a.y) || hitTestLayer(b.x, b.y);
         state.isPointerDown = false;
         state.cornerDrag = null; // 핀치가 핸들 드래그를 이어받음
+        state.rotateDrag = null;
         state.lastLocalPos = null;
         draggingLayerId = null;
         if (layer) {
@@ -3194,6 +3294,29 @@
         scheduleRender();
       }
 
+      // 회전 핸들 드래그: 조각 중심 기준 포인터 각도 변화만큼 회전
+      function startRotateDrag(layer, pt) {
+        state.rotateDrag = {
+          layerId: layer.id,
+          startPointerAngle: Math.atan2(pt.y - layer.y, pt.x - layer.x),
+          startRotation: layer.rotation,
+        };
+        firstHitLayerId = layer.id; // 두 번째 손가락이 오면 이 조각 핀치로 이어지게
+      }
+      function applyRotateDrag(pt) {
+        const rd = state.rotateDrag;
+        if (!rd) return;
+        const layer = state.layers.find(l => l.id === rd.layerId);
+        if (!layer) return;
+        const ang = Math.atan2(pt.y - layer.y, pt.x - layer.x);
+        let rot = rd.startRotation + ((ang - rd.startPointerAngle) * 180) / Math.PI;
+        while (rot > 180) rot -= 360;
+        while (rot < -180) rot += 360;
+        layer.rotation = Math.round(snapRotation(rot) * 10) / 10;
+        syncTransformUI();
+        scheduleRender();
+      }
+
       mainCanvas.addEventListener('pointerdown', e => {
         try { mainCanvas.setPointerCapture(e.pointerId); } catch (err) {}
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -3215,7 +3338,15 @@
           // 모서리 핸들이 이동보다 우선 (이동/변형 모드)
           if (state.tool === 'move') {
             const selected = getSelectedLayer();
+            const rotHit = hitTestRotationHandle(selected, pt.x, pt.y);
             const corner = hitTestCornerHandle(selected, pt.x, pt.y);
+            const cornerDist = corner ? Math.hypot(pt.x - corner.x, pt.y - corner.y) : Infinity;
+            if (rotHit && rotHit.dist <= cornerDist) {
+              startRotateDrag(selected, pt);
+              mainCanvas.style.cursor = 'grabbing';
+              renderMainCanvas();
+              return;
+            }
             if (corner) {
               startCornerDrag(selected, corner, pt);
               renderMainCanvas();
@@ -3312,16 +3443,22 @@
         // 핸들 위 커서 표시 (드래그 중이 아닐 때)
         if (!state.isPointerDown) {
           if (state.tool === 'move') {
-            const corner = hitTestCornerHandle(getSelectedLayer(), pt.x, pt.y);
-            mainCanvas.style.cursor = corner
-              ? (corner.sx * corner.sy > 0 ? 'nwse-resize' : 'nesw-resize')
-              : '';
+            const sel = getSelectedLayer();
+            const rotHit = hitTestRotationHandle(sel, pt.x, pt.y);
+            const corner = hitTestCornerHandle(sel, pt.x, pt.y);
+            const cornerDist = corner ? Math.hypot(pt.x - corner.x, pt.y - corner.y) : Infinity;
+            mainCanvas.style.cursor = (rotHit && rotHit.dist <= cornerDist) ? 'grab'
+              : corner ? (corner.sx * corner.sy > 0 ? 'nwse-resize' : 'nesw-resize') : '';
           } else {
             mainCanvas.style.cursor = '';
           }
           return;
         }
 
+        if (state.rotateDrag) {
+          applyRotateDrag(pt);
+          return;
+        }
         if (state.cornerDrag) {
           applyCornerDrag(pt);
           return;
@@ -3407,7 +3544,8 @@
             performance.now() - downTime < 300 && firstDownPt) {
           const upPt = getCanvasPoint(e.clientX, e.clientY);
           const cornerHit = state.tool === 'move' && hitTestCornerHandle(getSelectedLayer(), upPt.x, upPt.y);
-          if (!cornerHit && !hitTestLayer(upPt.x, upPt.y) &&
+          const rotHit = state.tool === 'move' && hitTestRotationHandle(getSelectedLayer(), upPt.x, upPt.y);
+          if (!cornerHit && !rotHit && !hitTestLayer(upPt.x, upPt.y) &&
               Math.hypot(upPt.x - firstDownPt.x, upPt.y - firstDownPt.y) < 14) {
             const now = performance.now();
             if (lastTap && now - lastTap.time < 400 &&
@@ -3429,6 +3567,18 @@
         state.lastLocalPos = null;
         lastCanvasPos = null;
         const layer = getSelectedLayer();
+
+        if (state.rotateDrag) {
+          const dragLayer = state.layers.find(l => l.id === state.rotateDrag.layerId);
+          state.rotateDrag = null;
+          mainCanvas.style.cursor = '';
+          if (dragLayer && dragLayer.type === 'cutout' && (dragLayer.autoHarmonize || dragLayer.autoHair)) {
+            dragLayer._bgKey = null;
+            scheduleLayerUpdate(dragLayer);
+          }
+          renderMainCanvas();
+          return;
+        }
 
         if (state.cornerDrag) {
           const dragLayer = state.layers.find(l => l.id === state.cornerDrag.layerId);
