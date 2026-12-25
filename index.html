@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Editer v8</title>
+  <title>Editer v9</title>
   <style>
     /* =====================================================================
        100% 오프라인 내장 CSS (외부 CDN 및 폰트 의존성 없음)
@@ -973,7 +973,7 @@
       <button onclick="showHelpModal()" class="help-circle-btn" title="도움말">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </button>
-      <span class="offline-pill">100% OFFLINE · v8</span>
+      <span class="offline-pill">100% OFFLINE · v9</span>
     </div>
 
     <div class="home-hero">
@@ -990,7 +990,7 @@
           </svg>
         </div>
       </div>
-      <h1 class="home-title">Editer<span class="version-pill">v8</span></h1>
+      <h1 class="home-title">Editer<span class="version-pill">v9</span></h1>
       <p class="home-sub">잘라내고, 배경사진을 열고, 자연스럽게 연결하세요</p>
     </div>
 
@@ -1033,7 +1033,7 @@
       <button onclick="goHome()" class="header-icon-btn" title="홈으로">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <span class="header-title">Editer<span class="version-pill">v8</span></span>
+      <span class="header-title">Editer<span class="version-pill">v9</span></span>
     </div>
 
     <div class="header-right">
@@ -1356,6 +1356,7 @@
         <li><b>6. 문지르기 & 부분 지우개:</b> [문지르기]는 배경 이미지도 문지를 수 있어 경계를 가로지르면 배경색과 조각색이 서로 섞입니다. [부분 지우개]로 불필요한 가장자리를 지우거나 [복원하기]로 되살릴 수 있습니다.</li>
         <li><b>7. 경계 다듬기:</b> [부분 지우개] 탭의 [경계 다듬기]로 머리카락 경계를 문지르면 가닥은 살리고 배경이 묻은 테두리는 걷어냅니다. 크기와 강도는 아래 슬라이더로 조절해요.</li>
         <li><b>8. 자석 · 자동 탭 잘라내기:</b> 잘라내기 화면의 [🧲 자석](기본 켜짐)은 그리는 선을 윤곽에 붙여주고, [자동 탭]은 대상을 한 번 탭하면 영역을 자동으로 잡아요. 결과가 마음에 안 들면 [그리기]로 다시 그리면 됩니다.</li>
+        <li><b>배경 핀치 줌:</b> 조각 밖 배경에서 두 손가락을 벌리거나 오므리면 배경사진만 확대·축소되고, 두 손가락을 함께 움직이면 배경 위치가 이동해요. 배경을 두 번 톡톡 누르면 원래 맞춤으로 돌아갑니다. 조각 위에서 시작한 핀치는 조각 크기·회전 조절이에요.</li>
         <li><b>9. 빛 · 선명도 맞추기:</b> [자연스럽게 연결]에 배경 빛 방향과 선명도·노이즈 매칭이 함께 들어갑니다(기본 켜짐). [피부 보정]의 고급 설정에서 강도를 줄이거나 끌 수 있어요.</li>
       </ul>
       <button onclick="document.getElementById('helpModal').classList.add('hidden')" class="help-close-btn">확인</button>
@@ -1385,6 +1386,7 @@
       tool: 'move',           // 'move' | 'skin' | 'smudge' | 'eraser' | 'extra'
       eraserSubMode: 'erase', // 'erase' | 'restore' | 'refine'
       _bgVersion: 0,
+      bgScale: 1, bgX: 0, bgY: 0, // 배경 변형: 캔버스좌표 = 배경좌표*bgScale + (bgX,bgY)
       hasBackground: false, // 배경 사진이 열렸는지 (빈 캔버스 상태 구분)
       compareOriginal: false,
 
@@ -1408,6 +1410,33 @@
       _smudgeStamp: null,
     };
     const SCALE_MIN = 0.1, SCALE_MAX = 2.5; // 크기 10%~250%
+    const BG_SCALE_MIN = 0.5, BG_SCALE_MAX = 3; // 배경 50%~300%
+    function canvasToBgPoint(cx, cy) {
+      return { x: (cx - state.bgX) / state.bgScale, y: (cy - state.bgY) / state.bgScale };
+    }
+    function clampBgTransform() {
+      state.bgScale = Math.min(BG_SCALE_MAX, Math.max(BG_SCALE_MIN, state.bgScale || 1));
+      const dw = state.bgCanvas.width * state.bgScale, dh = state.bgCanvas.height * state.bgScale;
+      const W = mainCanvas.width, H = mainCanvas.height;
+      // 확대 시 빈틈 없이 덮고, 축소 시 화면 안에 머물게 (배경이 사라지지 않음)
+      state.bgX = dw >= W ? Math.min(0, Math.max(W - dw, state.bgX)) : Math.min(W - dw, Math.max(0, state.bgX));
+      state.bgY = dh >= H ? Math.min(0, Math.max(H - dh, state.bgY)) : Math.min(H - dh, Math.max(0, state.bgY));
+    }
+    function resetBgTransform() {
+      state.bgScale = 1; state.bgX = 0; state.bgY = 0;
+    }
+    function invalidateBgSampling() {
+      state.layers.forEach(l => { if (l.type === 'cutout') { l._bgKey = null; scheduleLayerUpdate(l); } });
+    }
+    // 배경 픽셀 캐시 (버전이 바뀔 때만 다시 읽음)
+    let _bgDataCache = null;
+    function getBgImageData() {
+      const bw = state.bgCanvas.width, bh = state.bgCanvas.height;
+      if (_bgDataCache && _bgDataCache.version === state._bgVersion && _bgDataCache.w === bw && _bgDataCache.h === bh) return _bgDataCache.data;
+      const data = state.bgCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, bw, bh).data;
+      _bgDataCache = { version: state._bgVersion, w: bw, h: bh, data };
+      return data;
+    }
 
     // 컷아웃 스튜디오 상태
     const cutoutStudio = {
@@ -1449,6 +1478,7 @@
     // =========================================================================
     // 배경이 없을 때의 빈 캔버스 (투명 체커보드 + 안내)
     function setupEmptyCanvas() {
+      resetBgTransform();
       state.hasBackground = false;
       state.bgCanvas.width = 900;
       state.bgCanvas.height = 1150;
@@ -1545,6 +1575,7 @@
           l._bgKey = null;
         });
       }
+      resetBgTransform(); // 새 배경은 맞춤 상태부터
       state.hasBackground = true;
       state.bgCanvas.width = w;
       state.bgCanvas.height = h;
@@ -2219,14 +2250,14 @@
       perfStats.bgSamples++;
       const mask = layer._mask;
       const bw = state.bgCanvas.width, bh = state.bgCanvas.height;
-      const bctx = state.bgCanvas.getContext('2d', { willReadFrequently: true });
+      const bgData = getBgImageData();
       const rad = (layer.rotation * Math.PI) / 180;
       const cos = Math.cos(rad), sin = Math.sin(rad);
       const reach = Math.hypot(layer.width, layer.height) * layer.scale * 0.5 + 34;
+      // 캔버스 좌표 영역 (배경 픽셀은 변형 변환으로 읽음)
       const sx = Math.max(0, Math.floor(layer.x - reach)), sy = Math.max(0, Math.floor(layer.y - reach));
-      const sw = Math.min(bw - sx, Math.ceil(reach * 2)), sh = Math.min(bh - sy, Math.ceil(reach * 2));
+      const sw = Math.min(mainCanvas.width - sx, Math.ceil(reach * 2)), sh = Math.min(mainCanvas.height - sy, Math.ceil(reach * 2));
       if (sw <= 0 || sh <= 0) return null;
-      const data = bctx.getImageData(sx, sy, sw, sh).data;
       const step = Math.max(1, Math.round(Math.sqrt((sw * sh) / 90000)));
       // sector: 0 상, 1 우, 2 하, 3 좌
       const skinPools = [[], [], [], []], hairPools = [[], [], [], []], allPool = [];
@@ -2243,8 +2274,11 @@
           if (mask.alpha[p] >= 20) continue;                       // 레이어 아래는 제외
           const outDistBg = mask.distOut[p] * layer.scale + Math.hypot(lx - cx, ly - cy) * layer.scale;
           if (outDistBg < 3 || outDistBg > 30) continue;           // 바로 바깥 띠만
-          const i = (py * sw + px) * 4;
-          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const bp = canvasToBgPoint(gx, gy);
+          const bx = Math.floor(bp.x), by = Math.floor(bp.y);
+          if (bx < 0 || by < 0 || bx >= bw || by >= bh) continue;  // 배경 밖(축소 여백)은 샘플 제외
+          const i = (by * bw + bx) * 4;
+          const r = bgData[i], g = bgData[i + 1], b = bgData[i + 2];
           const dxn = (local.x - layer.width / 2) / Math.max(1, layer.width / 2);
           const dyn = (local.y - layer.height / 2) / Math.max(1, layer.height / 2);
           const sector = Math.abs(dyn) >= Math.abs(dxn) ? (dyn < 0 ? 0 : 2) : (dxn > 0 ? 1 : 3);
@@ -2254,9 +2288,11 @@
           const swgt = getSkinWeight(r, g, b);
           if (swgt > 0.4) skinPools[sector].push(r, g, b);
           else if (hairCandidateScore(r, g, b, swgt) > 0.35) hairPools[sector].push(r, g, b);
-          if (px + step < sw) {
-            const j = (py * sw + px + step) * 4;
-            noiseSum += Math.abs(r - data[j]) + Math.abs(g - data[j + 1]) + Math.abs(b - data[j + 2]);
+          const np = canvasToBgPoint(gx + step, gy);
+          const nx2 = Math.floor(np.x);
+          if (nx2 >= 0 && nx2 < bw) {
+            const j = (by * bw + nx2) * 4;
+            noiseSum += Math.abs(r - bgData[j]) + Math.abs(g - bgData[j + 1]) + Math.abs(b - bgData[j + 2]);
             noiseCnt++;
           }
         }
@@ -2319,7 +2355,8 @@
         ? clamp01(((layer.detailStrength == null ? 60 : layer.detailStrength) / 100) * master) : 0;
       let ring = null, skinGrad = null, hairGrad = null;
       if (skinStrength > 0 || hairStrength > 0 || lightStrength > 0 || detailStrength > 0) {
-        const bgKey = [state._bgVersion, Math.round(layer.x), Math.round(layer.y), layer.scale.toFixed(3), Math.round(layer.rotation), layer.flipX ? 1 : 0].join('|');
+        const bgKey = [state._bgVersion, Math.round(layer.x), Math.round(layer.y), layer.scale.toFixed(3), Math.round(layer.rotation), layer.flipX ? 1 : 0,
+          state.bgScale.toFixed(3), Math.round(state.bgX), Math.round(state.bgY)].join('|');
         if (layer._bgKey !== bgKey || !layer._ring) {
           layer._ring = sampleRingColors(layer);
           layer._bgKey = bgKey;
@@ -2415,8 +2452,10 @@
             if (wBand > 0.01) {
               const lx = (x - w / 2) * (layer.flipX ? -layer.scale : layer.scale);
               const ly = (y - h / 2) * layer.scale;
-              const gx = Math.round(layer.x + lx * cosR - ly * sinR);
-              const gy = Math.round(layer.y + lx * sinR + ly * cosR);
+              const cpx = layer.x + lx * cosR - ly * sinR;
+              const cpy = layer.y + lx * sinR + ly * cosR;
+              const gx = Math.round((cpx - state.bgX) / state.bgScale);
+              const gy = Math.round((cpy - state.bgY) / state.bgScale);
               if (gx >= 0 && gy >= 0 && gx < bgLow.w && gy < bgLow.h) {
                 const bi = (gy * bgLow.w + gx) * 3;
                 const si = p * 3;
@@ -2544,7 +2583,10 @@
       const hideOverlay = !!(opts && opts.hideOverlay);
       const forSample = !!(opts && opts.forSample); // 문지르기 샘플: 그림자·원본비교 제외
       ctx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
-      ctx.drawImage(state.bgCanvas, 0, 0);
+      if (state.hasBackground) {
+        ctx.drawImage(state.bgCanvas, state.bgX, state.bgY,
+          state.bgCanvas.width * state.bgScale, state.bgCanvas.height * state.bgScale);
+      }
       state.layers.forEach(layer => {
         ctx.save();
         ctx.translate(layer.x, layer.y);
@@ -2753,10 +2795,12 @@
       const entry = { layerId: st.layerId, bgBefore: null, bgAfter: null, layerBefore: null, layerAfter: null };
       if (st.bgBefore && st.canvasBox && state.hasBackground) {
         const b = st.canvasBox;
-        entry.bgBefore = cropPatch(st.bgBefore, b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+        // 캔버스 좌표 박스를 배경 이미지 좌표로 변환 (배경 변형 상태에서도 패치 위치 정확)
+        const p0 = canvasToBgPoint(b.minX, b.minY), p1 = canvasToBgPoint(b.maxX, b.maxY);
+        entry.bgBefore = cropPatch(st.bgBefore, p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
         const bgAfterFull = state.bgCanvas.getContext('2d', { willReadFrequently: true })
           .getImageData(0, 0, state.bgCanvas.width, state.bgCanvas.height);
-        entry.bgAfter = cropPatch(bgAfterFull, b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+        entry.bgAfter = cropPatch(bgAfterFull, p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
       }
       if (st.layerBefore && layer && st.localBox) {
         const b = st.localBox;
@@ -2897,8 +2941,7 @@
       const data = img.data, rw = x1 - x0 + 1;
       // 전경 샘플: 브러시 안쪽 깊은 곳(distIn 큼), 배경 샘플: 알파 바깥의 실제 배경 픽셀
       const fgS = [], bgS = [];
-      const bgCtx = state.hasBackground ? state.bgCanvas.getContext('2d', { willReadFrequently: true }) : null;
-      const bgData = bgCtx ? bgCtx.getImageData(0, 0, state.bgCanvas.width, state.bgCanvas.height).data : null;
+      const bgData = state.hasBackground ? getBgImageData() : null;
       const bgW = state.bgCanvas.width, bgH = state.bgCanvas.height;
       for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) {
         const p = y * w + x;
@@ -2909,7 +2952,8 @@
           fgS.push(data[i], data[i + 1], data[i + 2]);
         } else if (mask.alpha[p] < 24 && bgData) {
           const c = layerLocalToCanvas(layer, x - w / 2, y - h / 2);
-          const gx = Math.round(c.x), gy = Math.round(c.y);
+          const bp2 = canvasToBgPoint(c.x, c.y);
+          const gx = Math.round(bp2.x), gy = Math.round(bp2.y);
           if (gx >= 0 && gy >= 0 && gx < bgW && gy < bgH) {
             const bi = (gy * bgW + gx) * 4;
             bgS.push(bgData[bi], bgData[bi + 1], bgData[bi + 2]);
@@ -3011,10 +3055,12 @@
       sCtx.fillRect(0, 0, size, size);
       sCtx.globalCompositeOperation = 'source-over';
 
-      // 1) 배경에 칠하기 (배경 이미지도 문질러짐)
+      // 1) 배경에 칠하기 (배경 변형 역변환으로 배경 이미지 좌표에 정확히)
       if (state.hasBackground) {
+        const dest = canvasToBgPoint(toX - radius, toY - radius);
+        const destSize = size / state.bgScale;
         state.bgCanvas.getContext('2d', { willReadFrequently: true })
-          .drawImage(stamp, toX - radius, toY - radius);
+          .drawImage(stamp, dest.x, dest.y, destSize, destSize);
       }
       // 2) 선택 조각 안쪽에도 칠하기 (알파 모양은 유지: source-atop)
       if (layer && layer.type === 'cutout') {
@@ -3046,6 +3092,10 @@
       const pointers = new Map();
       let pinch = null;
       let primaryPointerId = null; // 획/드래그를 시작한 포인터 (두 번째 손가락이 획을 점프·종료시키지 않게)
+      let draggingLayerId = null;  // 실제로 잡고 드래그 중인 조각 (배경에서 시작한 드래그가 조각을 점프시키지 않게)
+      let firstDownPt = null, firstHitLayerId = null; // 핀치 대상 결정용 첫 손가락 위치/조각
+      let lastTap = null;          // 배경 더블탭 초기화 감지 (완료된 짧은 탭 기준)
+      let downTime = 0;
       let lastCanvasPos = null; // 문지르기 캔버스 좌표 추적
       // 조각 중심이 캔버스 밖으로 나가 분실되지 않게 제한 (가장자리 반쯤 걸친 배치는 허용)
       function clampLayerCenter(layer) {
@@ -3073,24 +3123,45 @@
       }
 
       function startPinch() {
-        const layer = getSelectedLayer();
-        if (!layer) return;
         const pts = Array.from(pointers.values());
         if (pts.length < 2) return;
         const a = getCanvasPoint(pts[0].x, pts[0].y), b = getCanvasPoint(pts[1].x, pts[1].y);
-        pinch = {
-          layerId: layer.id,
-          startDist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)),
-          startAngle: Math.atan2(b.y - a.y, b.x - a.x),
-          startMid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-          startScale: layer.scale,
-          startRotation: layer.rotation,
-          startX: layer.x,
-          startY: layer.y
-        };
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        // 조각 위에서 시작한 핀치는 조각, 배경에서 시작한 핀치는 배경
+        let layer = firstHitLayerId ? state.layers.find(l => l.id === firstHitLayerId) : null;
+        if (!layer) layer = hitTestLayer(mid.x, mid.y) || hitTestLayer(a.x, a.y) || hitTestLayer(b.x, b.y);
         state.isPointerDown = false;
         state.cornerDrag = null; // 핀치가 핸들 드래그를 이어받음
         state.lastLocalPos = null;
+        draggingLayerId = null;
+        if (layer) {
+          state.selectedId = layer.id;
+          syncUIWithSelectedLayer();
+          pinch = {
+            type: 'layer',
+            layerId: layer.id,
+            startDist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)),
+            startAngle: Math.atan2(b.y - a.y, b.x - a.x),
+            startMid: mid,
+            startScale: layer.scale,
+            startRotation: layer.rotation,
+            startX: layer.x,
+            startY: layer.y
+          };
+        } else if (state.hasBackground) {
+          pinch = {
+            type: 'bg',
+            startDist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)),
+            startMid: mid,
+            startScale: state.bgScale,
+            startX: state.bgX,
+            startY: state.bgY,
+            // 핀치 중심 아래 배경 지점 고정 (중심 기준 확대)
+            anchorBg: canvasToBgPoint(mid.x, mid.y)
+          };
+        } else {
+          pinch = null; // 배경 없는 빈 상태: 무동작
+        }
       }
 
       // 모서리 핸들 드래그 시작: 반대쪽 모서리를 고정점으로 비율 유지 크기 조절
@@ -3132,17 +3203,16 @@
         const pt = getCanvasPoint(e.clientX, e.clientY);
 
         if (pointers.size === 2 && (state.tool === 'move' || state.tool === 'skin' || state.tool === 'extra')) {
-          // 두 번째 손가락: 핀치 시작 (선택 레이어 없으면 먼저 히트 테스트)
-          if (!getSelectedLayer()) {
-            const hit = hitTestLayer(pt.x, pt.y);
-            if (hit) { state.selectedId = hit.id; syncUIWithSelectedLayer(); }
-          }
-          startPinch();
+          startPinch(); // 조각 위면 조각 핀치, 배경이면 배경 핀치 줌
           return;
         }
         if (pointers.size > 1) return;
         primaryPointerId = e.pointerId;
         state.isPointerDown = true;
+        firstDownPt = pt;
+        firstHitLayerId = null;
+        draggingLayerId = null;
+        downTime = performance.now();
 
         if (state.tool === 'move' || state.tool === 'skin' || state.tool === 'extra') {
           // 모서리 핸들이 이동보다 우선 (이동/변형 모드)
@@ -3158,6 +3228,8 @@
           const hit = hitTestLayer(pt.x, pt.y);
           if (hit) {
             state.selectedId = hit.id;
+            firstHitLayerId = hit.id;
+            draggingLayerId = hit.id;
             state.layers = state.layers.filter(l => l.id !== hit.id);
             state.layers.push(hit);
             state.dragOffsetX = pt.x - hit.x;
@@ -3205,11 +3277,21 @@
         if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
         if (pinch && pointers.size >= 2) {
-          const layer = state.layers.find(l => l.id === pinch.layerId);
-          if (!layer) return;
           const pts = Array.from(pointers.values());
           const a = getCanvasPoint(pts[0].x, pts[0].y), b = getCanvasPoint(pts[1].x, pts[1].y);
           const dist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
+          if (pinch.type === 'bg') {
+            const midBg = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+            state.bgScale = Math.min(BG_SCALE_MAX, Math.max(BG_SCALE_MIN, pinch.startScale * (dist / pinch.startDist)));
+            // 중심 아래 배경 지점 고정 + 두 손가락 이동(pan) 반영
+            state.bgX = midBg.x - pinch.anchorBg.x * state.bgScale;
+            state.bgY = midBg.y - pinch.anchorBg.y * state.bgScale;
+            clampBgTransform();
+            scheduleRender();
+            return;
+          }
+          const layer = state.layers.find(l => l.id === pinch.layerId);
+          if (!layer) return;
           const angle = Math.atan2(b.y - a.y, b.x - a.x);
           const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
           layer.scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, pinch.startScale * (dist / pinch.startDist)));
@@ -3251,7 +3333,7 @@
         const layer = getSelectedLayer();
 
         if (state.tool === 'move' || state.tool === 'skin' || state.tool === 'extra') {
-          if (!layer) return;
+          if (!layer || draggingLayerId !== layer.id) return;
           layer.x = pt.x - state.dragOffsetX;
           layer.y = pt.y - state.dragOffsetY;
           clampLayerCenter(layer);
@@ -3301,9 +3383,15 @@
         if (e && e.pointerId !== undefined) pointers.delete(e.pointerId);
         if (pinch) {
           if (pointers.size < 2) {
-            const layer = state.layers.find(l => l.id === pinch.layerId);
+            const wasBg = pinch.type === 'bg';
+            const layer = pinch.layerId ? state.layers.find(l => l.id === pinch.layerId) : null;
             pinch = null;
-            if (layer && layer.type === 'cutout' && (layer.autoHarmonize || layer.autoHair)) {
+            firstHitLayerId = null;
+            if (wasBg) {
+              clampBgTransform();
+              invalidateBgSampling(); // 변형된 배경 기준으로 자동 연결 재계산
+              renderMainCanvas();
+            } else if (layer && layer.type === 'cutout' && (layer.autoHarmonize || layer.autoHair)) {
               layer._bgKey = null;
               scheduleLayerUpdate(layer);
             }
@@ -3314,7 +3402,33 @@
         // 두 번째 손가락을 떼는 것으로 진행 중인 획/드래그가 끝나지 않게 함
         if (e && primaryPointerId !== null && e.pointerId !== primaryPointerId) return;
         primaryPointerId = null;
+        draggingLayerId = null;
+        firstHitLayerId = null;
         state.isPointerDown = false;
+        // 배경 더블탭: 완료된 짧은 탭 두 번이면 원래 맞춤으로 초기화 (핀치 시작과 충돌 없음)
+        if ((state.tool === 'move' || state.tool === 'skin') && state.hasBackground && e &&
+            performance.now() - downTime < 300 && firstDownPt) {
+          const upPt = getCanvasPoint(e.clientX, e.clientY);
+          const cornerHit = state.tool === 'move' && hitTestCornerHandle(getSelectedLayer(), upPt.x, upPt.y);
+          if (!cornerHit && !hitTestLayer(upPt.x, upPt.y) &&
+              Math.hypot(upPt.x - firstDownPt.x, upPt.y - firstDownPt.y) < 14) {
+            const now = performance.now();
+            if (lastTap && now - lastTap.time < 400 &&
+                Math.hypot(upPt.x - lastTap.x, upPt.y - lastTap.y) < 48) {
+              lastTap = null;
+              if (state.bgScale !== 1 || state.bgX !== 0 || state.bgY !== 0) {
+                resetBgTransform();
+                invalidateBgSampling();
+                renderMainCanvas();
+                showToast('배경을 원래 맞춤으로 되돌렸어요.');
+              }
+              state.lastLocalPos = null;
+              lastCanvasPos = null;
+              return;
+            }
+            lastTap = { time: now, x: upPt.x, y: upPt.y };
+          }
+        }
         state.lastLocalPos = null;
         lastCanvasPos = null;
         const layer = getSelectedLayer();
@@ -3379,7 +3493,7 @@
       quickActions.classList.toggle('hidden', toolName !== 'move');
 
       const labels = {
-        move: '이동/변형 모드 · 드래그 이동, 모서리를 당겨 크기 조절',
+        move: '이동/변형 모드 · 조각 드래그·모서리 조절, 배경 두 손가락 확대',
         skin: '피부톤 · 머리카락 자동 보정 · 주변 색감에 맞춰 동화합니다',
         smudge: '문지르기 모드 · 배경과 경계면을 문질러 섞으세요',
         eraser: state.eraserSubMode === 'erase' ? '부분 지우개 · 지울 부분을 문지르세요'
@@ -4264,7 +4378,7 @@
 
     // 검증/디버그용 내부 상태 노출 (오프라인 동작에는 영향 없음)
     window.__changeEditor = { state, perfStats, updateLayerDisplay, scheduleLayerUpdate, flushPendingUpdates, addCutoutLayer, setBackgroundCanvas, exportCompositeImage, applyAutoConnectPreset, layerCorners, hitTestCornerHandle, undoLayerEdit, redoLayerEdit, renderMainCanvas,
-      cutoutStudio, applyRefineAt, setEraserSubMode, setCutoutMode, toggleCutoutMagnet, snapCutoutPoint, autoSegmentCutout, runAutoCutout, loadCutoutSourceCanvas, confirmCutout, setTool, getSelectedLayer };
+      cutoutStudio, applyRefineAt, canvasToBgPoint, clampBgTransform, resetBgTransform, invalidateBgSampling, setEraserSubMode, setCutoutMode, toggleCutoutMagnet, snapCutoutPoint, autoSegmentCutout, runAutoCutout, loadCutoutSourceCanvas, confirmCutout, setTool, getSelectedLayer };
 
     // 앱 시작
     window.addEventListener('DOMContentLoaded', initApp);
