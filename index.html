@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Editer v9</title>
+  <title>Editer v10</title>
   <style>
     /* =====================================================================
        100% 오프라인 내장 CSS (외부 CDN 및 폰트 의존성 없음)
@@ -946,8 +946,6 @@
     .compare-btn { padding: 8px 14px; border-radius: 999px; background: #1e293b; border: 1px solid #475569; color: #e2e8f0; font-size: 12px; font-weight: 700; touch-action: none; user-select: none; -webkit-user-select: none; }
     .compare-btn:active { background: #334155; }
     .save-jpg-btn { margin-left: 2px; padding: 6px 9px; background: rgba(255,255,255,0.18); color: #fff; font-weight: 700; font-size: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.45); }
-    .cutout-loupe { position: fixed; width: 124px; height: 124px; border-radius: 50%; border: 3px solid #38bdf8; box-shadow: 0 12px 30px rgba(0,0,0,0.55); pointer-events: none; z-index: 70; background: #0f172a; transform: translate(-50%, -118%); }
-    .cutout-loupe::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; border: 2px solid #f43f5e; border-radius: 50%; transform: translate(-50%, -50%); }
     .toast.show {
       opacity: 1;
       transform: translate(-50%, 0);
@@ -973,7 +971,7 @@
       <button onclick="showHelpModal()" class="help-circle-btn" title="도움말">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </button>
-      <span class="offline-pill">100% OFFLINE · v9</span>
+      <span class="offline-pill">100% OFFLINE · v10</span>
     </div>
 
     <div class="home-hero">
@@ -990,7 +988,7 @@
           </svg>
         </div>
       </div>
-      <h1 class="home-title">Editer<span class="version-pill">v9</span></h1>
+      <h1 class="home-title">Editer<span class="version-pill">v10</span></h1>
       <p class="home-sub">잘라내고, 배경사진을 열고, 자연스럽게 연결하세요</p>
     </div>
 
@@ -1033,7 +1031,7 @@
       <button onclick="goHome()" class="header-icon-btn" title="홈으로">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <span class="header-title">Editer<span class="version-pill">v9</span></span>
+      <span class="header-title">Editer<span class="version-pill">v10</span></span>
     </div>
 
     <div class="header-right">
@@ -1340,7 +1338,6 @@
         <div class="empty-hint-sub">위쪽 [갤러리/파일 불러오기]로<br>사진을 먼저 불러와주세요</div>
       </div>
     </div>
-    <canvas id="cutoutLoupe" class="cutout-loupe hidden" width="248" height="248"></canvas>
   </div>
 
   <!-- ==================== 6. 도움말 모달 ==================== -->
@@ -4095,36 +4092,6 @@
       showToast('자동으로 영역을 잡았어요. 마음에 안 들면 다시 탭하거나 그리기 모드로 고쳐주세요.');
     }
 
-    function updateCutoutLoupe(clientX, clientY, visible) {
-      const loupe = document.getElementById('cutoutLoupe');
-      if (!loupe) return;
-      if (!visible || !cutoutStudio.sourceImg) { loupe.classList.add('hidden'); return; }
-      const c = cutoutStudio.canvas;
-      const rect = c.getBoundingClientRect();
-      const srcX = ((clientX - rect.left) / rect.width) * c.width;
-      const srcY = ((clientY - rect.top) / rect.height) * c.height;
-      const zoomHalf = Math.max(28, c.width * 0.09);
-      const lctx = loupe.getContext('2d');
-      lctx.clearRect(0, 0, loupe.width, loupe.height);
-      lctx.imageSmoothingEnabled = true;
-      lctx.drawImage(cutoutStudio.sourceImg, srcX - zoomHalf, srcY - zoomHalf, zoomHalf * 2, zoomHalf * 2, 0, 0, loupe.width, loupe.height);
-      // 그린 경로도 확대경에 표시
-      if (cutoutStudio.points.length > 1) {
-        const scale = loupe.width / (zoomHalf * 2);
-        lctx.beginPath();
-        cutoutStudio.points.forEach((p, idx) => {
-          const lx = (p.x - (srcX - zoomHalf)) * scale;
-          const ly = (p.y - (srcY - zoomHalf)) * scale;
-          if (idx === 0) lctx.moveTo(lx, ly); else lctx.lineTo(lx, ly);
-        });
-        lctx.strokeStyle = '#38bdf8';
-        lctx.lineWidth = 3;
-        lctx.stroke();
-      }
-      loupe.style.left = `${clientX}px`;
-      loupe.style.top = `${clientY}px`;
-      loupe.classList.remove('hidden');
-    }
 
     function drawCutoutStudio() {
       const { canvas, ctx, sourceImg, points } = cutoutStudio;
@@ -4202,7 +4169,6 @@
         cutoutStudio.points = [snapCutoutPoint(getPt(e))];
         document.getElementById('btnConfirmCutout').disabled = true;
         drawCutoutStudio();
-        updateCutoutLoupe(e.clientX, e.clientY, true);
       });
 
       c.addEventListener('pointermove', e => {
@@ -4213,11 +4179,9 @@
           cutoutStudio.points.push(pt);
           drawCutoutStudio();
         }
-        updateCutoutLoupe(e.clientX, e.clientY, true);
       });
 
       const finishDraw = () => {
-        updateCutoutLoupe(0, 0, false);
         if (!cutoutStudio.isDrawing) return;
         cutoutStudio.isDrawing = false;
         if (cutoutStudio.points.length >= 6) {
