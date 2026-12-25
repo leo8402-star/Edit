@@ -1,0 +1,4242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Editer v6</title>
+  <style>
+    /* =====================================================================
+       100% 오프라인 내장 CSS (외부 CDN 및 폰트 의존성 없음)
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      width: 100vw;
+      background-color: #0b1120;
+      color: #f8fafc;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    button {
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* 상태 유틸리티 */
+    .hidden { display: none !important; }
+    .flex { display: flex !important; }
+
+    /* 태블릿/모바일 브라우저 호환용 파일 입력 숨김 (display:none 대신 사용) */
+    .sr-only-input {
+      position: fixed;
+      top: -100px;
+      left: -100px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 아이콘 기본 크기 */
+    .icon-sm { width: 16px; height: 16px; display: block; }
+    .icon-md { width: 20px; height: 20px; display: block; }
+    .icon-lg { width: 24px; height: 24px; display: block; }
+
+    /* 커스텀 슬라이더 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    /* 투명 체크보드 패턴 */
+    .checkerboard {
+      background-color: #1e293b;
+      background-image:
+        linear-gradient(45deg, #293548 25%, transparent 25%),
+        linear-gradient(-45deg, #293548 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #293548 75%),
+        linear-gradient(-45deg, transparent 75%, #293548 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+
+    /* 스크롤바 숨김 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    canvas { touch-action: none; }
+
+    /* ==================== 1. 홈 화면 ==================== */
+    .home-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: #1987e6;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.14) 2px, transparent 2px);
+      background-size: 24px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+    }
+
+    .home-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+    }
+
+    .help-circle-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+    .help-circle-btn:hover { background: rgba(255, 255, 255, 0.26); }
+
+    .offline-pill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .home-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin: auto 0;
+    }
+
+    .logo-circle {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 4px dashed rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+    }
+
+    .logo-scissors {
+      position: absolute;
+      bottom: -4px;
+      right: -4px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #1987e6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .home-title {
+      font-size: 36px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .home-sub {
+      color: #dbeafe;
+      font-size: 13.5px;
+      margin-top: 8px;
+      max-width: 300px;
+      line-height: 1.45;
+    }
+
+
+    .home-card {
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.25);
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      max-width: 440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .home-action-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 6px;
+      border-radius: 14px;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .home-action-btn:hover { background: #eff6ff; }
+    .home-action-btn:active { transform: scale(0.95); }
+
+    .home-action-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+    .bg-blue-soft { background: #dbeafe; color: #1987e6; }
+    .bg-indigo-soft { background: #e0e7ff; color: #4f46e5; }
+    .bg-sky-soft { background: #e0f2fe; color: #0284c7; }
+
+    .home-action-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    /* ==================== 2. 메인 에디터 헤더 & 갤러리 ==================== */
+    .editor-header {
+      background: #1987e6;
+      color: #ffffff;
+      height: 48px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      z-index: 20;
+    }
+
+    .header-left, .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-title {
+      font-weight: 700;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-icon-btn {
+      padding: 6px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+    .header-icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+
+    .save-btn {
+      margin-left: 4px;
+      padding: 6px 12px;
+      background: #ffffff;
+      color: #1987e6;
+      font-weight: 700;
+      font-size: 13px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      transition: transform 0.15s;
+    }
+    .save-btn:active { transform: scale(0.95); }
+
+    .gallery-strip {
+      background: #090d16;
+      border-bottom: 1px solid #1e293b;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .strip-btn {
+      flex-shrink: 0;
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    .strip-btn-cut {
+      background: rgba(37, 99, 235, 0.22);
+      border: 1px solid rgba(59, 130, 246, 0.6);
+      color: #93c5fd;
+    }
+    .strip-btn-bg {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+    }
+    .strip-btn-add {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+    }
+    .strip-divider {
+      width: 1px;
+      height: 40px;
+      background: #334155;
+      flex-shrink: 0;
+    }
+
+    .gallery-items {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gallery-thumb {
+      flex-shrink: 0;
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      border: 1px solid #475569;
+      overflow: hidden;
+      padding: 4px;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .gallery-thumb:hover { border-color: #38bdf8; }
+    .gallery-thumb:active { transform: scale(0.95); }
+    .gallery-thumb-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .gallery-thumb-wrap {
+      position: relative;
+      flex-shrink: 0;
+      width: 56px;
+      height: 56px;
+    }
+    .gallery-thumb-wrap .gallery-thumb { width: 100%; height: 100%; }
+    .gallery-thumb-delete {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(248, 113, 113, 0.75);
+      color: #fca5a5;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .gallery-thumb-delete:active { background: rgba(220, 38, 38, 0.9); color: #ffffff; }
+
+    /* ==================== 3. 메인 캔버스 영역 ==================== */
+    .canvas-container {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+      overflow: hidden;
+      padding: 10px;
+      transition: outline 0.15s, background-color 0.15s;
+    }
+    .canvas-container.drag-over {
+      background: #172554;
+      outline: 3px dashed #38bdf8;
+      outline-offset: -8px;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #mainCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    .brush-cursor {
+      pointer-events: none;
+      position: fixed;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+      z-index: 30;
+      transform: translate(-50%, -50%);
+    }
+
+    .status-badge {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(51, 65, 85, 0.85);
+      color: #ffffff;
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38bdf8;
+      flex-shrink: 0;
+    }
+
+    .quick-actions {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .quick-btn {
+      padding: 8px;
+      border-radius: 50%;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+    .quick-btn:hover { background: #334155; }
+    .quick-btn-amber { color: #fcd34d; }
+    .quick-btn-red { color: #f87171; }
+    .quick-btn-red:hover { background: rgba(239, 68, 68, 0.25); }
+
+    /* ==================== 4. 하단 도구 설정 패널 ==================== */
+    .tool-panel {
+      background: #111c33;
+      border-top: 1px solid rgba(51, 65, 85, 0.8);
+      padding: 12px 16px;
+      flex-shrink: 0;
+      z-index: 20;
+      max-height: 34vh;
+      overflow-y: auto;
+    }
+
+    .tool-panel-content {
+      max-width: 576px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+
+    .panel-hint {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .slider-grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-label {
+      font-size: 12px;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+    .w-label-sm { width: 48px; }
+    .w-label-md { width: 82px; }
+    .w-label-lg { width: 98px; }
+
+    .slider-val {
+      font-size: 12px;
+      color: #7dd3fc;
+      font-weight: 600;
+      width: 40px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .slider-val-muted {
+      font-size: 11px;
+      color: #94a3b8;
+      width: 34px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .num-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+      color: #7dd3fc;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .num-input {
+      width: 62px;
+      padding: 6px 4px 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e0f2fe;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: right;
+      outline: none;
+    }
+    .num-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+
+    /* 토글 스위치 */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      cursor: pointer;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background-color: #475569;
+      border-radius: 999px;
+      transition: background 0.2s;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .switch input:checked + .switch-slider {
+      background-color: #0ea5e9;
+    }
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(18px);
+    }
+
+    /* 수동 색감 접이식 영역 */
+    .manual-details {
+      padding-top: 6px;
+      border-top: 1px solid rgba(51, 65, 85, 0.7);
+    }
+    .manual-details summary {
+      font-size: 11px;
+      color: #94a3b8;
+      cursor: pointer;
+    }
+    .manual-details summary:hover { color: #e2e8f0; }
+    .manual-sliders {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 세그먼트 버튼 (지우기 / 복원하기) */
+    .seg-group {
+      display: flex;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .seg-btn {
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+      color: #cbd5e1;
+      transition: background 0.15s, color 0.15s;
+    }
+    .seg-btn.active-erase { background: #0ea5e9; color: #ffffff; }
+    .seg-btn.active-restore { background: #10b981; color: #ffffff; }
+    .seg-btn.active-refine { background: #8b5cf6; color: #ffffff; }
+    .cutout-mode-group { display: flex; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 2px; }
+    .cutout-mode-btn { padding: 5px 10px; font-size: 12px; font-weight: 700; border-radius: 6px; color: #cbd5e1; }
+    .cutout-mode-btn.active { background: #0284c7; color: #ffffff; }
+    .btn-magnet-on { background: #7c3aed !important; color: #ffffff !important; }
+
+    /* 텍스트 / 스티커 입력 */
+    .text-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .text-input {
+      flex: 1;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      color: #ffffff;
+      outline: none;
+    }
+    .text-input:focus { border-color: #38bdf8; }
+    .color-input {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .primary-sm-btn {
+      padding: 7px 14px;
+      background: #0ea5e9;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+    .emoji-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-top: 4px;
+    }
+    .emoji-btn {
+      font-size: 20px;
+      padding: 6px 8px;
+      background: #1e293b;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .emoji-btn:hover { background: #334155; }
+
+    /* ==================== 5. 하단 내비게이션 탭 바 ==================== */
+    .bottom-nav {
+      background: #1987e6;
+      color: #ffffff;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: 56px;
+      flex-shrink: 0;
+      z-index: 20;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .nav-btn.active { background: #1268b8; }
+
+    /* ==================== 6. 모달 & 토스트 ==================== */
+    .cutout-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #0b1120;
+      flex-direction: column;
+    }
+    .cutout-toolbar {
+      background: #0f172a;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid #1e293b;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .cutout-toolbar-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    #cutoutHintText { flex: 1 1 100%; }
+    .cutout-toolbar .btn-sky, .cutout-toolbar .btn-slate, .cutout-mode-btn { white-space: nowrap; }
+    .btn-sky {
+      padding: 5px 10px;
+      background: #0284c7;
+      color: #ffffff;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .btn-slate {
+      padding: 5px 10px;
+      background: #334155;
+      color: #e2e8f0;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .cutout-area {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+      background: #0f172a;
+    }
+    #cutoutCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 8px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      cursor: crosshair;
+    }
+
+    .help-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.72);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .help-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      max-width: 420px;
+      width: 100%;
+      padding: 20px;
+      color: #e2e8f0;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+    }
+    .help-card h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+    .help-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+    .help-list b { color: #38bdf8; }
+    .help-close-btn {
+      margin-top: 20px;
+      width: 100%;
+      padding: 11px;
+      background: #1987e6;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      border-radius: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translate(-50%, 8px);
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      white-space: nowrap;
+    }
+    /* 진입 게이트: 흰 바탕 + 검색창 */
+    .gate-screen {
+      position: fixed; inset: 0; z-index: 200; background: #ffffff;
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+      transition: opacity 0.25s ease;
+    }
+    .gate-screen.gate-open { opacity: 0; pointer-events: none; }
+    .gate-search {
+      display: flex; align-items: center; gap: 6px;
+      width: min(520px, 88vw); height: 52px; padding: 0 8px 0 20px;
+      background: #ffffff; border: 1px solid #dfe1e5; border-radius: 999px;
+    }
+    .gate-search:hover, .gate-search:focus-within { box-shadow: 0 1px 6px rgba(32,33,36,0.18); border-color: transparent; }
+    .gate-search input {
+      flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+      font-size: 16px; color: #202124; height: 100%;
+    }
+    .gate-search input::placeholder { color: #9aa0a6; }
+    .gate-search-btn {
+      flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; color: #4285f4;
+    }
+    .gate-search-btn:active { background: #f1f3f4; }
+    .gate-shake { animation: gate-shake 0.4s ease; }
+    @keyframes gate-shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-9px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(4px); }
+    }
+    .empty-hint {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      text-align: center; pointer-events: none; z-index: 5;
+      background: rgba(15, 23, 42, 0.82); border: 1px dashed #475569; border-radius: 16px;
+      padding: 20px 26px; color: #e2e8f0; max-width: 88%;
+    }
+    .empty-hint-title { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+    .empty-hint-sub { font-size: 12.5px; line-height: 1.55; color: #94a3b8; }
+    /* v2 추가 스타일 */
+    .version-pill { font-size: 10px; font-weight: 800; background: rgba(255,255,255,0.22); padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+    .step-num { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; background: #1987e6; color: #fff; font-size: 10.5px; font-weight: 800; margin-bottom: 5px; }
+    .connect-btn { width: 100%; padding: 13px; border-radius: 12px; background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; font-size: 15px; font-weight: 800; box-shadow: 0 8px 20px rgba(14,165,233,0.35); transition: transform 0.12s; }
+    .connect-btn:active { transform: scale(0.98); }
+    .compare-btn { padding: 8px 14px; border-radius: 999px; background: #1e293b; border: 1px solid #475569; color: #e2e8f0; font-size: 12px; font-weight: 700; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .compare-btn:active { background: #334155; }
+    .save-jpg-btn { margin-left: 2px; padding: 6px 9px; background: rgba(255,255,255,0.18); color: #fff; font-weight: 700; font-size: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.45); }
+    .cutout-loupe { position: fixed; width: 124px; height: 124px; border-radius: 50%; border: 3px solid #38bdf8; box-shadow: 0 12px 30px rgba(0,0,0,0.55); pointer-events: none; z-index: 70; background: #0f172a; transform: translate(-50%, -118%); }
+    .cutout-loupe::after { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; border: 2px solid #f43f5e; border-radius: 50%; transform: translate(-50%, -50%); }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 진입 게이트 -->
+  <div id="gateScreen" class="gate-screen">
+    <div id="gateSearch" class="gate-search">
+      <input id="gateInput" type="search" placeholder="Search" aria-label="Search"
+             autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+      <button id="gateBtn" class="gate-search-btn" aria-label="Search">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 1. 홈 화면 (Cupace 스타일 런처) ==================== -->
+  <div id="homeScreen" class="home-screen">
+    <div class="home-top">
+      <button onclick="showHelpModal()" class="help-circle-btn" title="도움말">
+        <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </button>
+      <span class="offline-pill">100% OFFLINE · v6</span>
+    </div>
+
+    <div class="home-hero">
+      <div class="logo-circle">
+        <svg style="width:64px;height:64px;color:#fff;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="11" r="7"/>
+          <circle cx="9.5" cy="10" r="1" fill="currentColor"/>
+          <circle cx="14.5" cy="10" r="1" fill="currentColor"/>
+          <path d="M9.5 14c.8 1 1.7 1.5 2.5 1.5s1.7-.5 2.5-1.5" stroke-linecap="round"/>
+        </svg>
+        <div class="logo-scissors">
+          <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>
+          </svg>
+        </div>
+      </div>
+      <h1 class="home-title">Editer<span class="version-pill">v6</span></h1>
+      <p class="home-sub">배경 사진을 열고, 잘라내고, 자연스럽게 연결하세요</p>
+    </div>
+
+    <div class="home-card">
+      <label for="bgFileInput" class="home-action-btn" style="cursor:pointer;">
+        <span class="step-num">1</span>
+        <div class="home-action-icon bg-sky-soft">
+          <svg class="icon-lg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
+          </svg>
+        </div>
+        <span class="home-action-label">배경 사진 열기</span>
+      </label>
+
+      <button onclick="openCutoutModal(true)" class="home-action-btn">
+        <span class="step-num">2</span>
+        <div class="home-action-icon bg-blue-soft">
+          <svg class="icon-lg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>
+          </svg>
+        </div>
+        <span class="home-action-label">잘라내기</span>
+      </button>
+
+      <button onclick="enterEditor('skin')" class="home-action-btn">
+        <span class="step-num">3</span>
+        <div class="home-action-icon bg-indigo-soft">
+          <svg class="icon-lg" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M12 3l1.9 5.8L20 10.7l-5 3.6 1.9 5.8L12 16.5l-4.9 3.6 1.9-5.8-5-3.6 6.1-1.9L12 3z"/>
+          </svg>
+        </div>
+        <span class="home-action-label">자동 연결</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 메인 에디터 화면 ==================== -->
+  <header class="editor-header">
+    <div class="header-left">
+      <button onclick="goHome()" class="header-icon-btn" title="홈으로">
+        <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="header-title">Editer<span class="version-pill">v6</span></span>
+    </div>
+
+    <div class="header-right">
+      <button id="btnUndo" onclick="undoLayerEdit()" class="header-icon-btn" title="실행 취소">
+        <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      </button>
+      <button id="btnRedo" onclick="redoLayerEdit()" class="header-icon-btn" title="다시 실행">
+        <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+      </button>
+      <button onclick="exportCompositeImage('png')" class="save-btn">저장</button>
+      <button onclick="exportCompositeImage('jpg')" class="save-jpg-btn" title="JPG로 저장">JPG</button>
+    </div>
+  </header>
+
+  <!-- 조각 덱(갤러리 스트립) -->
+  <div class="gallery-strip no-scrollbar">
+    <button onclick="openCutoutModal(false)" class="strip-btn strip-btn-cut">
+      <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>
+      </svg>
+      <span>새 자르기</span>
+    </button>
+
+    <label for="layerFileInput" class="strip-btn strip-btn-add" style="cursor:pointer;" title="외부 갤러리/파일에서 조각 이미지 바로 추가">
+      <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      <span>사진 추가</span>
+    </label>
+
+    <label for="bgFileInput" class="strip-btn strip-btn-bg" style="cursor:pointer;" title="외부 갤러리/파일에서 배경 사진 변경">
+      <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
+      </svg>
+      <span>배경 변경</span>
+    </label>
+
+    <div class="strip-divider"></div>
+    <div id="cutoutGalleryStrip" class="gallery-items"></div>
+  </div>
+
+  <!-- 메인 캔버스 영역 -->
+  <main id="canvasContainer" class="canvas-container">
+    <div id="canvasWrapper" class="canvas-wrapper checkerboard">
+      <canvas id="mainCanvas"></canvas>
+      <div id="brushCursor" class="brush-cursor hidden"></div>
+    </div>
+
+    <div id="emptyHint" class="empty-hint hidden">
+      <div class="empty-hint-title">아직 배경이 없어요</div>
+      <div class="empty-hint-sub">위쪽 [배경 변경]으로 배경 사진을 열거나,<br>[새 자르기] · [사진 추가]로 바로 시작하세요</div>
+    </div>
+
+    <div id="statusBadge" class="status-badge">
+      <span id="statusDot" class="status-dot"></span>
+      <span id="statusText">이동/크기 조절 모드 · 조각을 드래그하세요</span>
+    </div>
+
+    <div id="quickLayerActions" class="quick-actions">
+      <button onclick="flipSelectedLayer()" class="quick-btn" title="좌우 반전">
+        <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/></svg>
+      </button>
+      <button onclick="duplicateSelectedLayer()" class="quick-btn" title="복제">
+        <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      </button>
+      <button onclick="resetSelectedLayerEdits()" class="quick-btn quick-btn-amber" title="보정/지우개 초기화">
+        <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+      <button onclick="deleteSelectedLayer()" class="quick-btn quick-btn-red" title="삭제">
+        <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== 3. 하단 도구 설정 패널 ==================== -->
+  <section id="toolPanel" class="tool-panel">
+    <!-- 패널 1: 이동 및 변형 -->
+    <div id="panel-move" class="tool-panel-content">
+      <div class="panel-header">
+        <span class="panel-title">✋ 위치 · 크기 · 회전 조절</span>
+        <span class="panel-hint">모서리를 당겨 크기 조절 · 숫자 입력 가능</span>
+      </div>
+      <div class="slider-grid slider-grid-2">
+        <div class="slider-row">
+          <span class="slider-label w-label-sm">크기</span>
+          <input id="sliderScale" type="range" min="10" max="250" step="0.1" value="100" oninput="updateLayerTransform()" />
+          <span class="num-wrap"><input id="numScale" class="num-input" type="text" value="100.0" inputmode="decimal" pattern="[0-9]*[.]?[0-9]*" autocomplete="off" onfocus="this.select()" aria-label="크기 퍼센트" oninput="onNumScaleInput()" onchange="onNumScaleCommit()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" />%</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label w-label-sm">회전</span>
+          <input id="sliderRotate" type="range" min="-180" max="180" step="0.1" value="0" oninput="updateLayerTransform()" />
+          <span class="num-wrap"><input id="numRotate" class="num-input" type="text" value="0.0" inputmode="decimal" pattern="-?[0-9]*[.]?[0-9]*" autocomplete="off" onfocus="this.select()" aria-label="회전 각도" oninput="onNumRotateInput()" onchange="onNumRotateCommit()" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" />°</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 패널 2: 피부톤 자동 보정 & 주변 어울림 (v2: 원클릭 + 대표 강도) -->
+    <div id="panel-skin" class="tool-panel-content hidden">
+      <button class="connect-btn" onclick="applyAutoConnectPreset()">✨ 자연스럽게 연결</button>
+      <div class="slider-row">
+        <span class="slider-label w-label-lg">연결 강도</span>
+        <input id="sliderMaster" type="range" min="0" max="100" value="75" oninput="onMasterStrengthChange()" />
+        <span id="valMaster" class="slider-val">75%</span>
+        <button id="btnCompare" class="compare-btn" title="누르는 동안 원본 표시">원본 보기</button>
+      </div>
+
+      <details class="manual-details" id="advancedSkinDetails">
+        <summary>고급 설정 (피부 · 머리카락 · 경계 · 수동 색감)</summary>
+        <div class="manual-sliders">
+          <div class="panel-header">
+            <span class="panel-title">✨ 피부톤 자동 보정</span>
+            <label class="switch" title="피부톤 자동 보정">
+              <input id="toggleAutoSkin" type="checkbox" checked onchange="onSkinSettingChange()">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label w-label-lg">피부톤 동화 강도</span>
+            <input id="sliderHarmonize" type="range" min="0" max="100" value="75" oninput="onSkinSettingChange()" />
+            <span id="valHarmonize" class="slider-val">75%</span>
+          </div>
+          <div class="panel-header" style="padding-top:4px;border-top:1px solid rgba(51,65,85,0.5);">
+            <span class="panel-title" style="color:#c4b5fd;">💇 머리카락 색 자동 보정</span>
+            <label class="switch" title="머리카락 색 자동 보정">
+              <input id="toggleAutoHair" type="checkbox" checked onchange="onSkinSettingChange()">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label w-label-lg">머리카락 동화 강도</span>
+            <input id="sliderHairHarmonize" type="range" min="0" max="100" value="75" oninput="onSkinSettingChange()" />
+            <span id="valHairHarmonize" class="slider-val" style="color:#c4b5fd;">75%</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label w-label-lg">경계선 자연스럽게</span>
+            <input id="sliderFeather" type="range" min="0" max="100" value="35" oninput="onSkinSettingChange()" />
+            <span id="valFeather" class="slider-val">35%</span>
+          </div>
+          <div class="panel-header" style="padding-top:4px;border-top:1px solid rgba(51,65,85,0.5);">
+            <span class="panel-title" style="color:#fde68a;">💡 빛 방향 맞추기</span>
+            <label class="switch" title="빛 방향 맞추기">
+              <input id="toggleAutoLight" type="checkbox" checked onchange="onSkinSettingChange()">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label w-label-lg">빛 방향 강도</span>
+            <input id="sliderLight" type="range" min="0" max="100" value="60" oninput="onSkinSettingChange()" />
+            <span id="valLight" class="slider-val">60%</span>
+          </div>
+          <div class="panel-header" style="padding-top:4px;border-top:1px solid rgba(51,65,85,0.5);">
+            <span class="panel-title" style="color:#6ee7b7;">🔍 선명도 · 노이즈 맞추기</span>
+            <label class="switch" title="선명도 노이즈 맞추기">
+              <input id="toggleAutoDetail" type="checkbox" checked onchange="onSkinSettingChange()">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label w-label-lg">선명도 매칭 강도</span>
+            <input id="sliderDetail" type="range" min="0" max="100" value="60" oninput="onSkinSettingChange()" />
+            <span id="valDetail" class="slider-val">60%</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label w-label-sm">☀️ 밝기</span>
+            <input id="sliderBrightness" type="range" min="-100" max="100" value="0" oninput="onSkinSettingChange()" />
+            <span id="valBrightness" class="slider-val-muted">0</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label w-label-sm">🌗 대비</span>
+            <input id="sliderContrast" type="range" min="-50" max="50" value="0" oninput="onSkinSettingChange()" />
+            <span id="valContrast" class="slider-val-muted">0</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label w-label-sm">💧 채도</span>
+            <input id="sliderSaturation" type="range" min="-100" max="100" value="0" oninput="onSkinSettingChange()" />
+            <span id="valSaturation" class="slider-val-muted">0</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label w-label-sm">🎨 색조</span>
+            <input id="sliderHue" type="range" min="-180" max="180" value="0" oninput="onSkinSettingChange()" />
+            <span id="valHue" class="slider-val-muted">0</span>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- 패널 3: 문지르기 (Smudge) -->
+    <div id="panel-smudge" class="tool-panel-content hidden">
+      <div class="panel-header">
+        <span class="panel-title">👆 문지르기 (배경·경계면·피부 자연스럽게 섞기)</span>
+        <span class="panel-hint">손가락/마우스로 문지르세요</span>
+      </div>
+      <div class="slider-grid">
+        <div class="slider-row">
+          <span class="slider-label w-label-md">브러시 크기</span>
+          <input id="sliderSmudgeSize" type="range" min="8" max="80" value="28" oninput="updateBrushUI()" />
+          <span id="valSmudgeSize" class="slider-val">28px</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label w-label-md">문지르기 강도</span>
+          <input id="sliderSmudgeStrength" type="range" min="10" max="95" value="60" oninput="updateBrushUI()" />
+          <span id="valSmudgeStrength" class="slider-val">60%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 패널 4: 부분 지우개 (Partial Eraser + Restore) -->
+    <div id="panel-eraser" class="tool-panel-content hidden">
+      <div class="panel-header">
+        <span class="panel-title" id="eraserPanelTitle">🧼 부분 지우개</span>
+        <div class="seg-group">
+          <button id="btnModeErase" onclick="setEraserSubMode('erase')" class="seg-btn active-erase">지우기</button>
+          <button id="btnModeRestore" onclick="setEraserSubMode('restore')" class="seg-btn">복원하기</button>
+          <button id="btnModeRefine" onclick="setEraserSubMode('refine')" class="seg-btn">경계 다듬기</button>
+        </div>
+      </div>
+      <div class="slider-grid">
+        <div class="slider-row">
+          <span class="slider-label w-label-md" id="labelEraserSize">지우개 크기</span>
+          <input id="sliderEraserSize" type="range" min="6" max="80" value="24" oninput="updateBrushUI()" />
+          <span id="valEraserSize" class="slider-val">24px</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label w-label-md" id="labelEraserOpacity">부드러움/강도</span>
+          <input id="sliderEraserOpacity" type="range" min="10" max="100" value="70" oninput="updateBrushUI()" />
+          <span id="valEraserOpacity" class="slider-val">70%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 패널 5: 스티커 / 텍스트 추가 -->
+    <div id="panel-extra" class="tool-panel-content hidden">
+      <div class="panel-header">
+        <span class="panel-title">✨ 스티커 & 텍스트 추가</span>
+      </div>
+      <div class="text-row">
+        <input id="textStickerInput" type="text" placeholder="입력할 텍스트..." class="text-input" />
+        <input id="textStickerColor" type="color" value="#ffffff" class="color-input" />
+        <button onclick="addTextLayer()" class="primary-sm-btn">추가</button>
+      </div>
+      <div class="emoji-row no-scrollbar">
+        <button onclick="addEmojiLayer('😎')" class="emoji-btn">😎</button>
+        <button onclick="addEmojiLayer('👑')" class="emoji-btn">👑</button>
+        <button onclick="addEmojiLayer('💖')" class="emoji-btn">💖</button>
+        <button onclick="addEmojiLayer('🔥')" class="emoji-btn">🔥</button>
+        <button onclick="addEmojiLayer('✨')" class="emoji-btn">✨</button>
+        <button onclick="addEmojiLayer('🎀')" class="emoji-btn">🎀</button>
+        <button onclick="addEmojiLayer('🕶️')" class="emoji-btn">🕶️</button>
+        <button onclick="addEmojiLayer('💬')" class="emoji-btn">💬</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. 하단 내비게이션 탭 바 ==================== -->
+  <nav class="bottom-nav">
+    <button onclick="setTool('move')" data-tool="move" class="nav-btn active">
+      <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+      <span>이동/변형</span>
+    </button>
+    <button onclick="setTool('skin')" data-tool="skin" class="nav-btn">
+      <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 10.7l-5 3.6 1.9 5.8L12 16.5l-4.9 3.6 1.9-5.8-5-3.6 6.1-1.9L12 3z"/></svg>
+      <span>피부 보정</span>
+    </button>
+    <button onclick="setTool('smudge')" data-tool="smudge" class="nav-btn">
+      <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+      <span>문지르기</span>
+    </button>
+    <button onclick="setTool('eraser')" data-tool="eraser" class="nav-btn">
+      <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L11.4 20"/></svg>
+      <span>부분 지우개</span>
+    </button>
+    <button onclick="setTool('extra')" data-tool="extra" class="nav-btn">
+      <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+      <span>텍스트/스티커</span>
+    </button>
+  </nav>
+
+  <!-- ==================== 5. 잘라내기 (Cutout Studio) 모달 ==================== -->
+  <div id="cutoutModal" class="cutout-modal hidden">
+    <div class="editor-header">
+      <button onclick="closeCutoutModal()" class="header-icon-btn" style="font-size:13px;font-weight:600;">취소</button>
+      <span class="header-title">✂️ 잘라내기</span>
+      <button onclick="confirmCutout()" id="btnConfirmCutout" class="save-btn" disabled>잘라내기 완료</button>
+    </div>
+
+    <div class="cutout-toolbar">
+      <span id="cutoutHintText" style="color:#cbd5e1;">사진 위에서 자를 영역을 <b style="color:#38bdf8;">한 번에 둥글게</b> 그려주세요</span>
+      <div class="cutout-toolbar-btns">
+        <div class="cutout-mode-group" role="group" aria-label="잘라내기 방식">
+          <button id="btnCutoutDraw" class="cutout-mode-btn active" onclick="setCutoutMode('draw')">그리기</button>
+          <button id="btnCutoutAuto" class="cutout-mode-btn" onclick="setCutoutMode('auto')">자동 탭</button>
+        </div>
+        <button id="btnCutoutMagnet" class="btn-slate btn-magnet-on" onclick="toggleCutoutMagnet()" aria-pressed="true" title="그릴 때 윤곽선에 붙기">🧲 자석</button>
+        <label for="cutoutFileInput" class="btn-sky" style="cursor:pointer;display:inline-flex;align-items:center;">갤러리/파일 불러오기</label>
+        <button onclick="undoCutoutStep()" class="btn-slate">획 되돌리기</button>
+        <button onclick="clearCutoutPath()" class="btn-slate">다시 그리기</button>
+      </div>
+    </div>
+
+    <div id="cutoutCanvasArea" class="cutout-area">
+      <canvas id="cutoutCanvas" class="checkerboard"></canvas>
+      <div id="cutoutEmptyHint" class="empty-hint hidden">
+        <div class="empty-hint-title">잘라낼 사진이 없어요</div>
+        <div class="empty-hint-sub">위쪽 [갤러리/파일 불러오기]로<br>사진을 먼저 불러와주세요</div>
+      </div>
+    </div>
+    <canvas id="cutoutLoupe" class="cutout-loupe hidden" width="248" height="248"></canvas>
+  </div>
+
+  <!-- ==================== 6. 도움말 모달 ==================== -->
+  <div id="helpModal" class="help-modal hidden">
+    <div class="help-card">
+      <h3>Editer 사용 가이드</h3>
+      <ul class="help-list">
+        <li><b>1. 완전 오프라인 실행:</b> 이 HTML 파일을 휴대폰이나 PC에 저장해 두면 인터넷 연결이 전혀 없어도 모든 편집·합성 기능을 사용할 수 있습니다.</li>
+        <li><b>2. 잘라내기:</b> 상단의 [새 자르기]를 눌러 내 사진을 불러온 뒤, 손가락이나 마우스로 자를 영역의 윤곽을 둥글게 그려 잘라냅니다. 잘라낸 조각은 위쪽 덱에 쌓이고, 덱의 × 버튼으로 지울 수 있어요.</li>
+        <li><b>3. 자동 연결:</b> [피부 보정] 탭의 [자연스럽게 연결]을 누르면 피부·머리카락을 나눠 배경 바로 바깥 색에 맞추고 경계를 이어 붙입니다. 두 손가락으로 크기·회전을 조절하고, [원본 보기]를 길게 누르면 보정 전과 비교할 수 있어요.</li>
+        <li><b>4. 크기와 회전:</b> [이동/변형]에서 선택한 조각의 네 모서리 핸들을 당겨 비율을 유지하며 크기를 조절할 수 있고, 아래 숫자칸에 0.1 단위까지 직접 입력할 수도 있어요.</li>
+        <li><b>5. 문지르기 & 부분 지우개:</b> [문지르기]는 배경 이미지도 문지를 수 있어 경계를 가로지르면 배경색과 조각색이 서로 섞입니다. [부분 지우개]로 불필요한 가장자리를 지우거나 [복원하기]로 되살릴 수 있습니다.</li>
+        <li><b>6. 경계 다듬기:</b> [부분 지우개] 탭의 [경계 다듬기]로 머리카락 경계를 문지르면 가닥은 살리고 배경이 묻은 테두리는 걷어냅니다. 크기와 강도는 아래 슬라이더로 조절해요.</li>
+        <li><b>7. 자석 · 자동 탭 잘라내기:</b> 잘라내기 화면의 [🧲 자석](기본 켜짐)은 그리는 선을 윤곽에 붙여주고, [자동 탭]은 대상을 한 번 탭하면 영역을 자동으로 잡아요. 결과가 마음에 안 들면 [그리기]로 다시 그리면 됩니다.</li>
+        <li><b>8. 빛 · 선명도 맞추기:</b> [자연스럽게 연결]에 배경 빛 방향과 선명도·노이즈 매칭이 함께 들어갑니다(기본 켜짐). [피부 보정]의 고급 설정에서 강도를 줄이거나 끌 수 있어요.</li>
+      </ul>
+      <button onclick="document.getElementById('helpModal').classList.add('hidden')" class="help-close-btn">확인</button>
+    </div>
+  </div>
+
+  <!-- 숨겨진 파일 입력 (안드로이드 포토 피커 강제 연결 해제: 탐색기/QuickPic 등 모든 앱 선택 가능) -->
+  <input id="bgFileInput" type="file" class="sr-only-input" onchange="handleBgUpload(event)" />
+  <input id="cutoutFileInput" type="file" class="sr-only-input" onchange="handleCutoutSourceUpload(event)" />
+  <input id="layerFileInput" type="file" multiple class="sr-only-input" onchange="handleLayerImageUpload(event)" />
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="toast">알림 메시지</div>
+
+  <script>
+    // =========================================================================
+    // 전역 상태 관리 (State)
+    // =========================================================================
+    const mainCanvas = document.getElementById('mainCanvas');
+    const mainCtx = mainCanvas.getContext('2d', { willReadFrequently: true });
+
+    const state = {
+      bgCanvas: document.createElement('canvas'), // 원본 배경 캔버스
+      layers: [],             // 합성된 레이어 목록 (cutout / sticker)
+      selectedId: null,       // 현재 선택된 레이어 ID
+      savedCutouts: [],       // 상단 갤러리에 저장된 컷아웃들 { id, thumbUrl, canvas }
+      tool: 'move',           // 'move' | 'skin' | 'smudge' | 'eraser' | 'extra'
+      eraserSubMode: 'erase', // 'erase' | 'restore' | 'refine'
+      _bgVersion: 0,
+      hasBackground: false, // 배경 사진이 열렸는지 (빈 캔버스 상태 구분)
+      compareOriginal: false,
+
+      // 브러시 설정
+      smudgeSize: 28,
+      smudgeStrength: 0.60,
+      eraserSize: 24,
+      eraserOpacity: 0.70,
+
+      // 포인터 상호작용 상태
+      isPointerDown: false,
+      dragOffsetX: 0,
+      dragOffsetY: 0,
+      lastLocalPos: null,
+      smudgeBuffer: null,
+      cornerDrag: null,       // 모서리 핸들 드래그 상태
+      editHistory: [],        // 문지르기/지우개 획 단위 전역 히스토리(패치 저장)
+      editHistoryIndex: -1,
+      _stroke: null,          // 진행 중인 브러시 획 캡처
+      _smudgeComposite: null, // 문지르기 샘플링용 합성 캔버스
+      _smudgeStamp: null,
+    };
+    const SCALE_MIN = 0.1, SCALE_MAX = 2.5; // 크기 10%~250%
+
+    // 컷아웃 스튜디오 상태
+    const cutoutStudio = {
+      canvas: document.getElementById('cutoutCanvas'),
+      ctx: document.getElementById('cutoutCanvas').getContext('2d', { willReadFrequently: true }),
+      sourceImg: null,
+      points: [],
+      isDrawing: false,
+      fromHome: false,
+      mode: 'draw',        // 'draw' | 'auto'
+      magnet: true,        // 자석 올가미 스냅 (기본 켜짐)
+      autoMask: null,      // 자동 탭 결과 알파 마스크 (source 해상도 Uint8Array)
+      _grad: null,         // 자석용 그래디언트 캐시
+      _srcData: null,      // 소스 픽셀 캐시
+    };
+
+    // =========================================================================
+    // 유틸리티: 토스트 알림 (외부 이미지 의존성 0%)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 2400);
+    }
+
+    function showHelpModal() {
+      const m = document.getElementById('helpModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    // =========================================================================
+    // 초기화 및 화면 전환
+    // =========================================================================
+    // 배경이 없을 때의 빈 캔버스 (투명 체커보드 + 안내)
+    function setupEmptyCanvas() {
+      state.hasBackground = false;
+      state.bgCanvas.width = 900;
+      state.bgCanvas.height = 1150;
+      mainCanvas.width = 900;
+      mainCanvas.height = 1150;
+      renderMainCanvas();
+    }
+
+    // 진입 게이트: 입력값을 해시로 비교 (원문은 소스에 두지 않음)
+    function gateHash(str, seed) {
+      let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+    }
+    function setupGate() {
+      const screen = document.getElementById('gateScreen');
+      const box = document.getElementById('gateSearch');
+      const input = document.getElementById('gateInput');
+      const btn = document.getElementById('gateBtn');
+      if (!screen || !input) return;
+      const submit = () => {
+        const v = input.value.trim();
+        if (v && gateHash('editer-gate:' + v, 7) === 4219730528515654) {
+          screen.classList.add('gate-open');
+          input.blur();
+          setTimeout(() => screen.remove(), 320);
+        } else {
+          box.classList.remove('gate-shake');
+          void box.offsetWidth; // 애니메이션 재시작
+          box.classList.add('gate-shake');
+          input.value = '';
+          input.focus();
+        }
+      };
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+      btn.addEventListener('click', submit);
+      setTimeout(() => input.focus(), 60);
+    }
+
+    function initApp() {
+      // 빈 캔버스에서 시작 (배경 열기·잘라내기·사진 추가로 시작)
+      setupEmptyCanvas();
+      renderCutoutGallery();
+      setupGate();
+
+      // 리사이즈 대응
+      window.addEventListener('resize', fitCanvasDisplay);
+      fitCanvasDisplay();
+      setupMainCanvasEvents();
+      setupCutoutStudioEvents();
+      setupDragAndDrop();
+      setupCompareButton();
+      updateUndoRedoButtons();
+    }
+
+
+    function enterEditor(initialTool = 'move') {
+      document.getElementById('homeScreen').classList.add('hidden');
+      setTool(initialTool);
+      fitCanvasDisplay();
+    }
+
+    function goHome() {
+      document.getElementById('homeScreen').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 배경 및 캔버스 크기 맞추기
+    // =========================================================================
+    function setBackgroundCanvas(sourceCanvas) {
+      // 최대 해상도 제한 (모바일 성능 최적화: 긴 변 1200px 이하)
+      const maxDim = 1200;
+      let w = sourceCanvas.width;
+      let h = sourceCanvas.height;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+
+      // 빈 캔버스에 먼저 올려둔 조각이 있으면 새 배경 크기에 맞춰 위치·크기를 비례 이동
+      if (!state.hasBackground && state.layers.length && mainCanvas.width > 0) {
+        const rx = w / mainCanvas.width, ry = h / mainCanvas.height;
+        state.layers.forEach(l => {
+          l.x = Math.min(w, Math.max(0, l.x * rx));
+          l.y = Math.min(h, Math.max(0, l.y * ry));
+          l.scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, l.scale * rx));
+          l._bgKey = null;
+        });
+      }
+      state.hasBackground = true;
+      state.bgCanvas.width = w;
+      state.bgCanvas.height = h;
+      const bctx = state.bgCanvas.getContext('2d', { willReadFrequently: true });
+      bctx.clearRect(0, 0, w, h);
+      bctx.drawImage(sourceCanvas, 0, 0, w, h);
+
+      mainCanvas.width = w;
+      mainCanvas.height = h;
+
+      state._bgVersion++;
+      // 새 배경에서는 이전 문지르기/획 히스토리가 무효 (문지른 배경도 함께 초기화됨)
+      state.editHistory = [];
+      state.editHistoryIndex = -1;
+      state._stroke = null;
+      updateUndoRedoButtons();
+      fitCanvasDisplay();
+      // 배경이 바뀌면 배경 샘플만 무효화하고 rAF로 묶어 재계산
+      state.layers.forEach(l => {
+        if (l.type === 'cutout') { l._bgKey = null; scheduleLayerUpdate(l); }
+      });
+      renderMainCanvas();
+    }
+
+    function fitCanvasDisplay() {
+      const container = document.getElementById('canvasContainer');
+      const rect = container.getBoundingClientRect();
+      const pad = 20;
+      const availW = Math.max(100, rect.width - pad);
+      const availH = Math.max(100, rect.height - pad);
+      const scale = Math.min(availW / mainCanvas.width, availH / mainCanvas.height, 1);
+
+      mainCanvas.style.width = `${Math.floor(mainCanvas.width * scale)}px`;
+      mainCanvas.style.height = `${Math.floor(mainCanvas.height * scale)}px`;
+    }
+
+    /**
+     * 외부 갤러리/탐색기/QuickPic 등에서 선택한 이미지를 안전하게 로드합니다.
+     */
+    function isLikelyImageFile(file) {
+      if (!file) return false;
+      if (file.type && file.type.startsWith('image/')) return true;
+      if (!file.type) {
+        return /\.(jpe?g|png|gif|webp|bmp|svg|avif|heic|heif)$/i.test(file.name || '') || !file.name;
+      }
+      return false;
+    }
+
+    async function loadImageFile(file, onSuccess) {
+      if (!isLikelyImageFile(file)) {
+        showToast('이미지 파일만 불러올 수 있습니다.');
+        return;
+      }
+      // EXIF 방향 우선 처리 (세로 사진이 눕는 문제 방지)
+      if (window.createImageBitmap) {
+        try {
+          const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+          onSuccess(bmp);
+          return;
+        } catch (e) { /* 폴백으로 진행 */ }
+      }
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        onSuccess(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const fallbackImg = new Image();
+          fallbackImg.onload = () => onSuccess(fallbackImg);
+          fallbackImg.onerror = () => showToast('이미지를 불러오지 못했습니다. (지원하지 않는 형식)');
+          fallbackImg.src = ev.target.result;
+        };
+        reader.onerror = () => showToast('파일을 읽는 중 오류가 발생했습니다.');
+        reader.readAsDataURL(file);
+      };
+      img.src = objectUrl;
+    }
+
+    function handleBgUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      loadImageFile(file, img => {
+        const temp = document.createElement('canvas');
+        temp.width = img.naturalWidth || img.width;
+        temp.height = img.naturalHeight || img.height;
+        temp.getContext('2d').drawImage(img, 0, 0);
+        setBackgroundCanvas(temp);
+        document.getElementById('homeScreen').classList.add('hidden');
+        showToast('외부 갤러리에서 배경 사진을 불러왔습니다.');
+      });
+      e.target.value = '';
+    }
+
+    /**
+     * 외부 갤러리/파일에서 선택한 사진을 바로 합성 레이어 및 상단 갤러리로 추가합니다. (다중 선택 지원)
+     */
+    function handleLayerImageUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      files.forEach((file, idx) => {
+        loadImageFile(file, img => {
+          const maxDim = 700;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const temp = document.createElement('canvas');
+          temp.width = w;
+          temp.height = h;
+          temp.getContext('2d').drawImage(img, 0, 0, w, h);
+
+          saveCutoutToGallery(temp, false);
+          addCutoutLayer(temp, mainCanvas.width / 2 + idx * 18, mainCanvas.height / 2 + idx * 18, 1);
+          document.getElementById('homeScreen').classList.add('hidden');
+          if (idx === files.length - 1) {
+            setTool('skin');
+            showToast(files.length > 1 ? `${files.length}장의 사진을 불러왔습니다.` : '외부 사진을 추가했습니다! 보정·지우개를 바로 사용할 수 있어요.');
+          }
+        });
+      });
+      e.target.value = '';
+    }
+
+    /**
+     * 태블릿 분할 화면(갤러리/내 파일 앱) 및 PC에서 캔버스로 이미지를 드래그 앤 드롭하여 불러오기
+     */
+    function setupDragAndDrop() {
+      const container = document.getElementById('canvasContainer');
+      ['dragenter', 'dragover'].forEach(evtName => {
+        container.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          container.classList.add('drag-over');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evtName => {
+        container.addEventListener(evtName, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          container.classList.remove('drag-over');
+        });
+      });
+      container.addEventListener('drop', e => {
+        const files = Array.from(e.dataTransfer?.files || []).filter(isLikelyImageFile);
+        if (!files.length) return;
+        handleLayerImageUpload({ target: { files, value: '' } });
+      });
+    }
+
+    // =========================================================================
+    // 레이어 생성 및 갤러리 관리
+    // =========================================================================
+    function cloneCanvas(src) {
+      const c = document.createElement('canvas');
+      c.width = src.width;
+      c.height = src.height;
+      c.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0);
+      return c;
+    }
+
+    function saveCutoutToGallery(cutoutCanvas, notify = true) {
+      const id = 'cut_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const thumb = document.createElement('canvas');
+      const tScale = Math.min(1, 96 / Math.max(cutoutCanvas.width, cutoutCanvas.height));
+      thumb.width = Math.max(1, Math.round(cutoutCanvas.width * tScale));
+      thumb.height = Math.max(1, Math.round(cutoutCanvas.height * tScale));
+      thumb.getContext('2d').drawImage(cutoutCanvas, 0, 0, thumb.width, thumb.height);
+      const saved = {
+        id,
+        canvas: cloneCanvas(cutoutCanvas),
+        thumbUrl: thumb.toDataURL('image/png')
+      };
+      state.savedCutouts.unshift(saved);
+      renderCutoutGallery();
+      if (notify) showToast('잘라낸 조각이 덱에 저장되었습니다.');
+    }
+
+    function renderCutoutGallery() {
+      const strip = document.getElementById('cutoutGalleryStrip');
+      strip.innerHTML = '';
+      state.savedCutouts.forEach(item => {
+        const wrap = document.createElement('div');
+        wrap.className = 'gallery-thumb-wrap';
+        const btn = document.createElement('button');
+        btn.className = 'gallery-thumb checkerboard';
+        btn.title = '클릭하여 캔버스에 붙여넣기';
+        btn.onclick = () => {
+          addCutoutLayer(item.canvas, mainCanvas.width / 2, mainCanvas.height / 2, 1);
+          showToast('선택한 조각을 붙여넣었습니다.');
+        };
+        const img = document.createElement('img');
+        img.src = item.thumbUrl;
+        img.className = 'gallery-thumb-img';
+        img.alt = '';
+        btn.appendChild(img);
+        const del = document.createElement('button');
+        del.className = 'gallery-thumb-delete';
+        del.textContent = '×';
+        del.title = '덱에서 삭제';
+        del.setAttribute('aria-label', '덱에서 조각 삭제');
+        // X는 덱 항목만 지우고 붙여넣기/캔버스 레이어는 건드리지 않음
+        del.addEventListener('pointerdown', e => { e.stopPropagation(); });
+        del.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          state.savedCutouts = state.savedCutouts.filter(c => c.id !== item.id);
+          renderCutoutGallery();
+          showToast('덱에서 조각을 삭제했습니다.');
+        });
+        wrap.appendChild(btn);
+        wrap.appendChild(del);
+        strip.appendChild(wrap);
+      });
+    }
+
+    function addCutoutLayer(sourceCanvas, x, y, initialScale = 1) {
+      const maxInitialW = mainCanvas.width * 0.45;
+      let scale = initialScale;
+      if (sourceCanvas.width * scale > maxInitialW) {
+        scale = maxInitialW / sourceCanvas.width;
+      }
+      scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, scale));
+      x = Math.min(mainCanvas.width, Math.max(0, x));
+      y = Math.min(mainCanvas.height, Math.max(0, y));
+
+      const workCanvas = cloneCanvas(sourceCanvas);
+      const layer = {
+        id: 'layer_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        type: 'cutout',
+        originalCanvas: cloneCanvas(sourceCanvas),
+        workCanvas: workCanvas,
+        displayCanvas: cloneCanvas(sourceCanvas),
+        x: x,
+        y: y,
+        width: sourceCanvas.width,
+        height: sourceCanvas.height,
+        scale: scale,
+        rotation: 0,
+        flipX: false,
+
+        // 피부톤 자동 보정 & 수동 보정 기본값
+        autoHarmonize: true,
+        harmonizeStrength: 75,
+        autoHair: true,
+        hairStrength: 75,
+        masterStrength: 75,
+        edgeFeather: 35,
+        autoLight: true,
+        lightStrength: 60,
+        autoDetail: true,
+        detailStrength: 60,
+        brightness: 0,
+        contrast: 0,
+        saturation: 0,
+        hue: 0,
+
+        // 브러시 실행 취소는 전역 패치 히스토리(state.editHistory) 사용
+        history: [],
+        historyIndex: -1
+      };
+
+      state.layers.push(layer);
+      state.selectedId = layer.id;
+      updateLayerDisplay(layer);
+      syncUIWithSelectedLayer();
+      renderMainCanvas();
+    }
+
+    function addTextLayer() {
+      const input = document.getElementById('textStickerInput');
+      const color = document.getElementById('textStickerColor').value;
+      const text = input.value.trim();
+      if (!text) {
+        showToast('텍스트를 입력해주세요.');
+        return;
+      }
+      const c = document.createElement('canvas');
+      c.width = 420;
+      c.height = 110;
+      const ctx = c.getContext('2d');
+      ctx.font = 'bold 48px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      ctx.strokeText(text, c.width / 2, c.height / 2);
+      ctx.fillStyle = color;
+      ctx.fillText(text, c.width / 2, c.height / 2);
+
+      const layer = {
+        id: 'text_' + Date.now(),
+        type: 'sticker',
+        originalCanvas: cloneCanvas(c),
+        workCanvas: cloneCanvas(c),
+        displayCanvas: cloneCanvas(c),
+        x: mainCanvas.width / 2,
+        y: mainCanvas.height * 0.8,
+        width: c.width,
+        height: c.height,
+        scale: 0.7,
+        rotation: 0,
+        flipX: false,
+        autoHarmonize: false,
+        harmonizeStrength: 0,
+        masterStrength: 75,
+        edgeFeather: 0,
+        brightness: 0, contrast: 0, saturation: 0, hue: 0,
+        history: [],
+        historyIndex: -1
+      };
+      state.layers.push(layer);
+      state.selectedId = layer.id;
+      input.value = '';
+      setTool('move');
+      syncUIWithSelectedLayer();
+      renderMainCanvas();
+    }
+
+    function addEmojiLayer(emoji) {
+      const c = document.createElement('canvas');
+      c.width = 140;
+      c.height = 140;
+      const ctx = c.getContext('2d');
+      ctx.font = '96px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(emoji, 70, 76);
+
+      const layer = {
+        id: 'emoji_' + Date.now(),
+        type: 'sticker',
+        originalCanvas: cloneCanvas(c),
+        workCanvas: cloneCanvas(c),
+        displayCanvas: cloneCanvas(c),
+        x: mainCanvas.width / 2,
+        y: mainCanvas.height / 2,
+        width: c.width,
+        height: c.height,
+        scale: 0.9,
+        rotation: 0,
+        flipX: false,
+        autoHarmonize: false,
+        harmonizeStrength: 0,
+        masterStrength: 75,
+        edgeFeather: 0,
+        brightness: 0, contrast: 0, saturation: 0, hue: 0,
+        history: [],
+        historyIndex: -1
+      };
+      state.layers.push(layer);
+      state.selectedId = layer.id;
+      setTool('move');
+      syncUIWithSelectedLayer();
+      renderMainCanvas();
+    }
+
+    function getSelectedLayer() {
+      return state.layers.find(l => l.id === state.selectedId) || null;
+    }
+
+    // =========================================================================
+    // 핵심 알고리즘 v2: 마스크 캐시 + 방향별 링 샘플링 + Lab 색 전이 + 경계 밴드 블렌딩
+    // - 피부 게인은 피부 마스크에만, 머리카락 색 이동은 머리카락 마스크에만 적용
+    // - 경계: 침식(erode) + 색 오염 제거 + 배경 저주파 흐름으로 잇는 밴드 블렌딩
+    // =========================================================================
+    const perfStats = { updates: 0, scheduled: 0, coalesced: 0, lastMs: 0, totalMs: 0, maskBuilds: 0, bgSamples: 0 };
+    const clamp01 = v => v < 0 ? 0 : (v > 1 ? 1 : v);
+    const clampNum = (v, lo, hi) => v < lo ? lo : (v > hi ? hi : v);
+    const smoothstep = t => { t = clamp01(t); return t * t * (3 - 2 * t); };
+
+    // sRGB <-> linear LUT (픽셀 루프에서 pow 제거)
+    const SRGB_TO_LIN = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const c = i / 255; SRGB_TO_LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+    const LIN_TO_SRGB = new Uint8ClampedArray(4096);
+    for (let i = 0; i < 4096; i++) { const c = i / 4095; LIN_TO_SRGB[i] = 255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055); }
+    const linToSrgb255 = v => LIN_TO_SRGB[clampNum(Math.round(v * 4095), 0, 4095)];
+
+    function rgbToLab(r, g, b, out) {
+      const R = SRGB_TO_LIN[r | 0], G = SRGB_TO_LIN[g | 0], B = SRGB_TO_LIN[b | 0];
+      let x = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
+      let y = (R * 0.2126 + G * 0.7152 + B * 0.0722);
+      let z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+      x = x > 0.008856 ? Math.cbrt(x) : (7.787 * x + 16 / 116);
+      y = y > 0.008856 ? Math.cbrt(y) : (7.787 * y + 16 / 116);
+      z = z > 0.008856 ? Math.cbrt(z) : (7.787 * z + 16 / 116);
+      out[0] = 116 * y - 16; out[1] = 500 * (x - y); out[2] = 200 * (y - z);
+      return out;
+    }
+    function labToRgb(L, a, b, out) {
+      const fy = (L + 16) / 116, fx = fy + a / 500, fz = fy - b / 200;
+      const xr = fx * fx * fx > 0.008856 ? fx * fx * fx : (fx - 16 / 116) / 7.787;
+      const yr = L > 903.3 * 0.008856 ? Math.pow(fy, 3) : L / 903.3;
+      const zr = fz * fz * fz > 0.008856 ? fz * fz * fz : (fz - 16 / 116) / 7.787;
+      const X = xr * 0.95047, Y = yr, Z = zr * 1.08883;
+      out[0] = linToSrgb255(X * 3.2406 + Y * -1.5372 + Z * -0.4986);
+      out[1] = linToSrgb255(X * -0.9689 + Y * 1.8758 + Z * 0.0415);
+      out[2] = linToSrgb255(X * 0.0557 + Y * -0.2040 + Z * 1.0570);
+      return out;
+    }
+
+    function getSkinWeight(r, g, b) {
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (lum < 28) return 0;
+      const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+      const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+      const dCb = (cb - 104) / 30;
+      const dCr = (cr - 152) / 28;
+      const dist = Math.sqrt(dCb * dCb + dCr * dCr);
+      if (dist >= 1.3) return 0;
+      let w = clamp01(1 - Math.max(0, dist - 0.42) / 0.88);
+      if (lum < 68) w *= clamp01((lum - 26) / 42) * 0.85 + 0.15;
+      // 입술(강한 적색) 제외
+      if (r > 80 && r - g > 78 && r - b > 70) w *= 0.15;
+      // 과포화 색(옷/배경 잔재) 감쇠
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (mx > 0 && (mx - mn) / mx > 0.62 && lum > 70) w *= 0.35;
+      return w;
+    }
+
+    function hairCandidateScore(r, g, b, skinW) {
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (lum > 185 || skinW > 0.55) return 0;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const sat = mx > 0 ? (mx - mn) / mx : 0;
+      // 파란/초록 계열(벽·옷) 제외, 갈색·회색·검은 머리 허용
+      if (b > r + 18 && b > g + 10) return 0;
+      if (g > r + 22 && g > b + 10) return 0;
+      let s = clamp01((185 - lum) / 120);            // 어두울수록 강하게, 밝은 갈색/회색도 일부
+      s *= clamp01(1.15 - sat * 1.1);                 // 과포화 감쇠
+      s *= clamp01(1 - skinW * 1.25);
+      if (lum < 22) s *= 0.75;                        // 순검정(눈동자/그림자) 약화
+      return s;
+    }
+
+    // ---- 마스크/거리/통계 캐시 빌드 (브러시 종료·초기화·되돌리기 때만) ----
+    function buildLayerMask(layer) {
+      const w = layer.width, h = layer.height, n = w * h;
+      const wCtx = layer.workCanvas.getContext('2d', { willReadFrequently: true });
+      const src = wCtx.getImageData(0, 0, w, h).data;
+      const alpha = new Uint8Array(n);
+      const skinW = new Uint8Array(n);
+      const hairW = new Uint8Array(n);
+      const opaqueCountRef = { v: 0 };
+      for (let y = 0; y < h; y++) {
+        const ny = h > 1 ? y / (h - 1) : 0.5;
+        for (let x = 0; x < w; x++) {
+          const p = y * w + x, i = p * 4;
+          const a = src[i + 3];
+          alpha[p] = a;
+          if (a < 20) continue;
+          opaqueCountRef.v++;
+          const r = src[i], g = src[i + 1], b = src[i + 2];
+          const sw = getSkinWeight(r, g, b);
+          skinW[p] = Math.round(sw * 255);
+          let hs = hairCandidateScore(r, g, b, sw);
+          if (hs > 0) {
+            const nx = Math.abs(x / Math.max(1, w - 1) - 0.5) * 2;
+            // 위치 사전확률: 위쪽/옆쪽 강하게, 아래 중앙(옷·목 그림자) 약하게
+            const posFactor = ny < 0.5 ? 1 : (nx > 0.55 ? 0.85 : clamp01(1 - (ny - 0.5) * 1.9));
+            hs *= posFactor;
+          }
+          hairW[p] = Math.round(clamp01(hs) * 255);
+        }
+      }
+      // 연결영역 필터: 작은 덩어리(눈썹·눈·안경테)와 아래쪽 큰 덩어리(옷)는 머리카락에서 제외
+      filterHairComponents(layer, hairW, alpha, opaqueCountRef.v);
+      // 거리 변환 (chamfer 2-pass): 안쪽 거리와 바깥쪽 거리
+      const distIn = chamferDistance(alpha, w, h, true);
+      const distOut = chamferDistance(alpha, w, h, false);
+      // 경계 색 오염 제거용 내부 색 외삽 (거리 1~3px 픽셀은 더 안쪽 이웃 색으로)
+      const effRGB = new Uint8Array(n * 3);
+      for (let p = 0; p < n; p++) { effRGB[p * 3] = src[p * 4]; effRGB[p * 3 + 1] = src[p * 4 + 1]; effRGB[p * 3 + 2] = src[p * 4 + 2]; }
+      for (let d = 4; d >= 1; d--) {
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const p = y * w + x;
+          if (alpha[p] < 20 || distIn[p] !== d) continue;
+          let sr = 0, sg = 0, sb = 0, cnt = 0;
+          const nb = [p - 1, p + 1, p - w, p + w];
+          for (let k = 0; k < 4; k++) {
+            const q = nb[k];
+            if (q < 0 || q >= n) continue;
+            if ((k === 0 && x === 0) || (k === 1 && x === w - 1)) continue;
+            if (distIn[q] > d && alpha[q] >= 20) { sr += effRGB[q * 3]; sg += effRGB[q * 3 + 1]; sb += effRGB[q * 3 + 2]; cnt++; }
+          }
+          if (cnt > 0) {
+            const t = Math.max(0.3, 0.95 - d * 0.14); // 가장자리일수록 내부 색으로 강하게 교체
+            effRGB[p * 3] = effRGB[p * 3] * (1 - t) + (sr / cnt) * t;
+            effRGB[p * 3 + 1] = effRGB[p * 3 + 1] * (1 - t) + (sg / cnt) * t;
+            effRGB[p * 3 + 2] = effRGB[p * 3 + 2] * (1 - t) + (sb / cnt) * t;
+          }
+        }
+      }
+      // 오염 띠 제거: 피부/머리카락이 아닌 색이 경계 띠에 끼어 있으면 내부 색으로 교체
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        if (alpha[p] < 20 || distIn[p] > 8 || distIn[p] === 0) continue;
+        if (skinW[p] >= 55 || hairW[p] >= 55) continue;
+        let cx = x, cy = y, found = -1;
+        for (let step = 0; step < 12; step++) {
+          const cp = cy * w + cx;
+          if (skinW[cp] >= 90 || hairW[cp] >= 90) { found = cp; break; }
+          let bestD = distIn[cp], bx = cx, by = cy;
+          const cand = [[cx-1,cy],[cx+1,cy],[cx,cy-1],[cx,cy+1]];
+          for (let k = 0; k < 4; k++) {
+            const nx2 = cand[k][0], ny2 = cand[k][1];
+            if (nx2 < 0 || ny2 < 0 || nx2 >= w || ny2 >= h) continue;
+            if (distIn[ny2 * w + nx2] > bestD) { bestD = distIn[ny2 * w + nx2]; bx = nx2; by = ny2; }
+          }
+          if (bx === cx && by === cy) break;
+          cx = bx; cy = by;
+        }
+        if (found >= 0) {
+          const t = distIn[p] <= 2 ? 0.98 : 0.97 * (1 - distIn[p] / 20);
+          effRGB[p * 3] = effRGB[p * 3] * (1 - t) + effRGB[found * 3] * t;
+          effRGB[p * 3 + 1] = effRGB[p * 3 + 1] * (1 - t) + effRGB[found * 3 + 1] * t;
+          effRGB[p * 3 + 2] = effRGB[p * 3 + 2] * (1 - t) + effRGB[found * 3 + 2] * t;
+          // 교체된 색 기준으로 마스크도 내부 것을 따르게
+          skinW[p] = Math.max(skinW[p], Math.round(skinW[found] * 0.8));
+          hairW[p] = Math.max(hairW[p], Math.round(hairW[found] * 0.8));
+        }
+      }
+      // Lab 캐시 (Int16 x2 스케일) + 전경 통계 (다운샘플)
+      const lab = new Int16Array(n * 3);
+      const tmpLab = [0, 0, 0];
+      let sL = 0, sA = 0, sB = 0, sW = 0, hL = 0, hA = 0, hB = 0, hW = 0;
+      for (let p = 0; p < n; p++) {
+        if (alpha[p] < 20) continue;
+        rgbToLab(effRGB[p * 3], effRGB[p * 3 + 1], effRGB[p * 3 + 2], tmpLab);
+        lab[p * 3] = tmpLab[0] * 2; lab[p * 3 + 1] = tmpLab[1] * 2; lab[p * 3 + 2] = tmpLab[2] * 2;
+        if ((p & 1) === 0) {
+          const sw = skinW[p] / 255, hw = hairW[p] / 255;
+          if (sw > 0.55) { sL += tmpLab[0] * sw; sA += tmpLab[1] * sw; sB += tmpLab[2] * sw; sW += sw; }
+          if (hw > 0.55) { hL += tmpLab[0] * hw; hA += tmpLab[1] * hw; hB += tmpLab[2] * hw; hW += hw; }
+        }
+      }
+      // 전경 고주파 에너지: 이웃 픽셀 차이 평균 (선명도/노이즈 매칭용, 내부만)
+      let hfSum = 0, hfCnt = 0;
+      for (let y = 1; y < h - 1; y += 2) for (let x = 1; x < w - 1; x += 2) {
+        const p = y * w + x;
+        if (alpha[p] < 200 || distIn[p] < 5) continue;
+        const i = p * 4, j = i + 4, k = i + w * 4;
+        hfSum += (Math.abs(src[i] - src[j]) + Math.abs(src[i + 1] - src[j + 1]) + Math.abs(src[i + 2] - src[j + 2])
+                + Math.abs(src[i] - src[k]) + Math.abs(src[i + 1] - src[k + 1]) + Math.abs(src[i + 2] - src[k + 2])) / 6;
+        hfCnt++;
+      }
+      const fgHF = hfCnt > 30 ? hfSum / hfCnt : 0;
+      // 저주파(블러) 원본: 밴드 블렌딩에서 디테일 보존용
+      const srcLow = blurredRGB(layer.workCanvas, w, h);
+      layer._mask = { alpha, skinW, hairW, distIn, distOut, lab, srcLow, effRGB };
+      layer._fgStats = {
+        skinLab: sW > 8 ? [sL / sW, sA / sW, sB / sW] : null,
+        hairLab: hW > 8 ? [hL / hW, hA / hW, hB / hW] : null,
+        hf: fgHF
+      };
+      layer._maskDirty = false;
+      layer._bgKey = null; // 알파가 바뀌면 링 샘플도 무효
+      perfStats.maskBuilds++;
+    }
+
+    function filterHairComponents(layer, hairW, alpha, opaqueCount) {
+      const w = layer.width, h = layer.height, n = w * h;
+      const label = new Int32Array(n).fill(-1);
+      const stack = new Int32Array(n);
+      let compId = 0;
+      const minSize = Math.max(60, opaqueCount * 0.004);
+      for (let start = 0; start < n; start++) {
+        if (hairW[start] < 90 || label[start] !== -1) continue;
+        let sp = 0, size = 0, sumY = 0, minY = h, maxY = 0, minX = w, maxX = 0;
+        stack[sp++] = start; label[start] = compId;
+        const members = [];
+        while (sp > 0) {
+          const p = stack[--sp];
+          members.push(p); size++;
+          const x = p % w, y = (p / w) | 0;
+          sumY += y; if (y < minY) minY = y; if (y > maxY) maxY = y; if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (x > 0 && hairW[p - 1] >= 90 && label[p - 1] === -1) { label[p - 1] = compId; stack[sp++] = p - 1; }
+          if (x < w - 1 && hairW[p + 1] >= 90 && label[p + 1] === -1) { label[p + 1] = compId; stack[sp++] = p + 1; }
+          if (y > 0 && hairW[p - w] >= 90 && label[p - w] === -1) { label[p - w] = compId; stack[sp++] = p - w; }
+          if (y < h - 1 && hairW[p + w] >= 90 && label[p + w] === -1) { label[p + w] = compId; stack[sp++] = p + w; }
+        }
+        const cy = size ? (sumY / size) / Math.max(1, h - 1) : 0;
+        const widthRatio = (maxX - minX + 1) / w;
+        let keep = 1;
+        if (size < minSize) keep = 0.12;                                   // 눈썹·눈·안경테 등 작은 덩어리
+        else if (cy > 0.74 && minY > h * 0.45) keep = 0.15;                // 아래쪽 옷 덩어리
+        else if (cy > 0.62 && widthRatio > 0.8 && minY > h * 0.35) keep = 0.3;
+        if (keep < 1) for (let i = 0; i < members.length; i++) hairW[members[i]] = Math.round(hairW[members[i]] * keep);
+        compId++;
+      }
+    }
+
+    function chamferDistance(alpha, w, h, inside) {
+      const INF = 250;
+      const d = new Uint8Array(w * h);
+      for (let p = 0; p < w * h; p++) {
+        const isIn = alpha[p] >= 20;
+        d[p] = (inside ? isIn : !isIn) ? INF : 0;
+      }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const p = y * w + x; if (d[p] === 0) continue;
+        let m = d[p];
+        if (x > 0) m = Math.min(m, d[p - 1] + 1);
+        if (y > 0) m = Math.min(m, d[p - w] + 1);
+        if (x > 0 && y > 0) m = Math.min(m, d[p - w - 1] + 1);
+        if (x < w - 1 && y > 0) m = Math.min(m, d[p - w + 1] + 1);
+        d[p] = Math.min(m, 60);
+      }
+      for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+        const p = y * w + x; if (d[p] === 0) continue;
+        let m = d[p];
+        if (x < w - 1) m = Math.min(m, d[p + 1] + 1);
+        if (y < h - 1) m = Math.min(m, d[p + w] + 1);
+        if (x < w - 1 && y < h - 1) m = Math.min(m, d[p + w + 1] + 1);
+        if (x > 0 && y < h - 1) m = Math.min(m, d[p + w - 1] + 1);
+        d[p] = Math.min(m, 60);
+      }
+      return d;
+    }
+
+    const _blurTmp = document.createElement('canvas');
+    function blurredRGB(srcCanvas, w, h) {
+      const sw = Math.max(2, Math.round(w / 10)), sh = Math.max(2, Math.round(h / 10));
+      _blurTmp.width = sw; _blurTmp.height = sh;
+      const tCtx = _blurTmp.getContext('2d', { willReadFrequently: true });
+      tCtx.clearRect(0, 0, sw, sh);
+      tCtx.drawImage(srcCanvas, 0, 0, sw, sh);
+      const up = document.createElement('canvas');
+      up.width = w; up.height = h;
+      const uCtx = up.getContext('2d', { willReadFrequently: true });
+      uCtx.imageSmoothingEnabled = true;
+      uCtx.drawImage(_blurTmp, 0, 0, w, h);
+      const data = uCtx.getImageData(0, 0, w, h).data;
+      const rgb = new Uint8Array(w * h * 3);
+      for (let p = 0, n = w * h; p < n; p++) { rgb[p * 3] = data[p * 4]; rgb[p * 3 + 1] = data[p * 4 + 1]; rgb[p * 3 + 2] = data[p * 4 + 2]; }
+      return rgb;
+    }
+
+    // 배경 저주파 캐시 (배경이 바뀔 때만 재계산)
+    let _bgLowCache = null;
+    function getBgLow() {
+      const bw = state.bgCanvas.width, bh = state.bgCanvas.height;
+      if (_bgLowCache && _bgLowCache.w === bw && _bgLowCache.h === bh && _bgLowCache.version === state._bgVersion) return _bgLowCache;
+      const rgb = blurredRGB(state.bgCanvas, bw, bh);
+      _bgLowCache = { w: bw, h: bh, rgb, version: state._bgVersion };
+      return _bgLowCache;
+    }
+
+    function medianRGB(samples) {
+      if (!samples || samples.length < 36) return null;
+      const rs = [], gs = [], bs = [];
+      for (let i = 0; i < samples.length; i += 3) { rs.push(samples[i]); gs.push(samples[i + 1]); bs.push(samples[i + 2]); }
+      const med = arr => { arr.sort((a, b) => a - b); return arr[arr.length >> 1]; };
+      return [med(rs), med(gs), med(bs)];
+    }
+    function mergeSamples() {
+      const out = [];
+      for (let a = 0; a < arguments.length; a++) { const s = arguments[a]; if (s) for (let i = 0; i < s.length; i++) out.push(s[i]); }
+      return out;
+    }
+
+    // 레이어 알파 바로 바깥 띠(ring)만 방향별로 샘플링 (위치/크기/회전/배경 변경 시만)
+    function sampleRingColors(layer) {
+      perfStats.bgSamples++;
+      const mask = layer._mask;
+      const bw = state.bgCanvas.width, bh = state.bgCanvas.height;
+      const bctx = state.bgCanvas.getContext('2d', { willReadFrequently: true });
+      const rad = (layer.rotation * Math.PI) / 180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      const reach = Math.hypot(layer.width, layer.height) * layer.scale * 0.5 + 34;
+      const sx = Math.max(0, Math.floor(layer.x - reach)), sy = Math.max(0, Math.floor(layer.y - reach));
+      const sw = Math.min(bw - sx, Math.ceil(reach * 2)), sh = Math.min(bh - sy, Math.ceil(reach * 2));
+      if (sw <= 0 || sh <= 0) return null;
+      const data = bctx.getImageData(sx, sy, sw, sh).data;
+      const step = Math.max(1, Math.round(Math.sqrt((sw * sh) / 90000)));
+      // sector: 0 상, 1 우, 2 하, 3 좌
+      const skinPools = [[], [], [], []], hairPools = [[], [], [], []], allPool = [];
+      const sectorLumSum = [0, 0, 0, 0], sectorLumCnt = [0, 0, 0, 0];
+      let noiseSum = 0, noiseCnt = 0;
+      for (let py = 0; py < sh; py += step) {
+        for (let px = 0; px < sw; px += step) {
+          const gx = sx + px, gy = sy + py;
+          const local = canvasToLayerLocal(layer, gx, gy);
+          const lx = Math.round(local.x), ly = Math.round(local.y);
+          if (lx < -40 || ly < -40 || lx >= layer.width + 40 || ly >= layer.height + 40) continue;
+          const cx = clampNum(lx, 0, layer.width - 1), cy = clampNum(ly, 0, layer.height - 1);
+          const p = cy * layer.width + cx;
+          if (mask.alpha[p] >= 20) continue;                       // 레이어 아래는 제외
+          const outDistBg = mask.distOut[p] * layer.scale + Math.hypot(lx - cx, ly - cy) * layer.scale;
+          if (outDistBg < 3 || outDistBg > 30) continue;           // 바로 바깥 띠만
+          const i = (py * sw + px) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const dxn = (local.x - layer.width / 2) / Math.max(1, layer.width / 2);
+          const dyn = (local.y - layer.height / 2) / Math.max(1, layer.height / 2);
+          const sector = Math.abs(dyn) >= Math.abs(dxn) ? (dyn < 0 ? 0 : 2) : (dxn > 0 ? 1 : 3);
+          sectorLumSum[sector] += 0.299 * r + 0.587 * g + 0.114 * b;
+          sectorLumCnt[sector]++;
+          allPool.push(r, g, b);
+          const swgt = getSkinWeight(r, g, b);
+          if (swgt > 0.4) skinPools[sector].push(r, g, b);
+          else if (hairCandidateScore(r, g, b, swgt) > 0.35) hairPools[sector].push(r, g, b);
+          if (px + step < sw) {
+            const j = (py * sw + px + step) * 4;
+            noiseSum += Math.abs(r - data[j]) + Math.abs(g - data[j + 1]) + Math.abs(b - data[j + 2]);
+            noiseCnt++;
+          }
+        }
+      }
+      const skinSector = skinPools.map(medianRGB);
+      const hairSector = hairPools.map(medianRGB);
+      const skinAll = medianRGB(mergeSamples(skinPools[3], skinPools[1], skinPools[2], skinPools[0]));
+      const hairAll = medianRGB(mergeSamples(hairPools[0], hairPools[3], hairPools[1], hairPools[2]));
+      const allMed = medianRGB(allPool);
+      const toLab = rgb => rgb ? rgbToLab(rgb[0], rgb[1], rgb[2], [0, 0, 0]) : null;
+      // 빛 방향 추정: 방향별 평균 밝기 차이 -> Lab L 기울기 (밝은 쪽이 빛이 오는 쪽)
+      const sectorLum = sectorLumSum.map((v, i) => sectorLumCnt[i] > 12 ? v / sectorLumCnt[i] : null);
+      const lumAvg = sectorLum.filter(v => v !== null);
+      const lumMean = lumAvg.length ? lumAvg.reduce((a, b) => a + b, 0) / lumAvg.length : 128;
+      const lumAt = i => sectorLum[i] === null ? lumMean : sectorLum[i];
+      const light = {
+        gx: clampNum((lumAt(1) - lumAt(3)) * 0.16, -11, 11),  // +면 오른쪽이 밝음
+        gy: clampNum((lumAt(2) - lumAt(0)) * 0.16, -11, 11),  // +면 아래쪽이 밝음
+        sectorLum
+      };
+      return {
+        skinLab: toLab(skinAll || allMed),
+        hairLab: toLab(hairAll),
+        skinSectorLab: skinSector.map(toLab),
+        hairSectorLab: hairSector.map(toLab),
+        noise: noiseCnt ? noiseSum / noiseCnt / 3 : 0,
+        hf: noiseCnt ? noiseSum / noiseCnt / 3 : 0,
+        light
+      };
+    }
+
+    function sectorGradient(sectorLabs, fallbackLab) {
+      // 위치별 조명 기울기: base + gx*nx + gy*ny (nx,ny in -1..1)
+      if (!fallbackLab) return null;
+      const L = i => (sectorLabs[i] && Math.abs(sectorLabs[i][0] - fallbackLab[0]) <= 26) ? sectorLabs[i] : fallbackLab;
+      const top = L(0), right = L(1), bottom = L(2), left = L(3);
+      const base = [0, 1, 2].map(k => (top[k] + right[k] + bottom[k] + left[k]) / 4);
+      const gx = [0, 1, 2].map(k => clampNum((right[k] - left[k]) / 2, -14, 14));
+      const gy = [0, 1, 2].map(k => clampNum((bottom[k] - top[k]) / 2, -14, 14));
+      return { base, gx, gy };
+    }
+
+    function updateLayerDisplay(layer, opts) {
+      if (!layer || layer.type !== 'cutout') return;
+      opts = opts || {};
+      const t0 = performance.now();
+      if (!layer._mask || (layer._maskDirty && !opts.fast)) buildLayerMask(layer);
+      const mask = layer._mask;
+      const w = layer.width, h = layer.height, n = w * h;
+
+      const master = clampNum((layer.masterStrength == null ? 75 : layer.masterStrength) / 75, 0, 1.34);
+      const hasBg = state.hasBackground;
+      const skinStrength = (hasBg && layer.autoHarmonize) ? clamp01((layer.harmonizeStrength / 100) * master) : 0;
+      const hairStrength = (hasBg && layer.autoHair) ? clamp01((layer.hairStrength / 100) * master) : 0;
+      const feather = layer.edgeFeather / 100;
+
+      const lightStrength = (hasBg && layer.autoLight !== false)
+        ? clamp01(((layer.lightStrength == null ? 60 : layer.lightStrength) / 100) * master) : 0;
+      const detailStrength = (hasBg && layer.autoDetail !== false)
+        ? clamp01(((layer.detailStrength == null ? 60 : layer.detailStrength) / 100) * master) : 0;
+      let ring = null, skinGrad = null, hairGrad = null;
+      if (skinStrength > 0 || hairStrength > 0 || lightStrength > 0 || detailStrength > 0) {
+        const bgKey = [state._bgVersion, Math.round(layer.x), Math.round(layer.y), layer.scale.toFixed(3), Math.round(layer.rotation), layer.flipX ? 1 : 0].join('|');
+        if (layer._bgKey !== bgKey || !layer._ring) {
+          layer._ring = sampleRingColors(layer);
+          layer._bgKey = bgKey;
+        }
+        ring = layer._ring;
+        if (ring) {
+          skinGrad = sectorGradient(ring.skinSectorLab, ring.skinLab);
+          hairGrad = sectorGradient(ring.hairSectorLab, ring.hairLab);
+        }
+      }
+      const fgSkin = layer._fgStats.skinLab, fgHair = layer._fgStats.hairLab;
+      const bgLow = (skinStrength > 0 || hairStrength > 0) ? getBgLow() : null;
+      const bandBase = (6 + feather * 18) / Math.max(0.35, layer.scale); // 화면 기준 6~24px 띠
+      const bandMax = bandBase;
+      // 빛 방향: 배경 밝기 기울기를 조각 명암 기울기로 (그림자는 반대쪽으로)
+      const light = (ring && ring.light && lightStrength > 0) ? ring.light : null;
+      layer._lightDir = light ? { gx: light.gx, gy: light.gy } : { gx: 0, gy: 0 };
+      // 선명도 매칭 계수: 배경이 흐리면 디테일 감쇠(블러), 선명하면 디테일 증폭(샤픈), 상한 적용
+      let detailK = 0; // + 샤픈, - 블러
+      const fgHF = layer._fgStats.hf || 0;
+      if (detailStrength > 0 && ring && fgHF > 0.12) {
+        const ratio = ring.hf / fgHF;
+        if (ratio < 0.85) detailK = -clampNum((0.85 - ratio) * 0.9, 0, 0.45) * detailStrength;
+        else if (ratio > 1.18) detailK = clampNum((ratio - 1.18) * 0.45, 0, 0.32) * detailStrength;
+      }
+      layer._detailK = detailK;
+      // 그레인: 배경 노이즈가 조각보다 클 때만 그 차이만큼
+      const grainAmp = (ring && detailStrength > 0)
+        ? clampNum((ring.noise - fgHF * 0.55 - 2.5) * 0.14, 0, 2.2) * detailStrength
+        : (ring ? clampNum((ring.noise - 4) * 0.16, 0, 2.4) * Math.min(1, master) : 0);
+
+      // 재사용 버퍼
+      if (!layer._outImg || layer._outImg.width !== w || layer._outImg.height !== h) layer._outImg = new ImageData(w, h);
+      const outImg = layer._outImg, out = outImg.data;
+      out.fill(0);
+      const wCtx = layer.workCanvas.getContext('2d', { willReadFrequently: true });
+      const src = wCtx.getImageData(0, 0, w, h).data;
+      const rad = (layer.rotation * Math.PI) / 180;
+      const cosR = Math.cos(rad), sinR = Math.sin(rad);
+      const tmpRgb = [0, 0, 0];
+
+      for (let y = 0; y < h; y++) {
+        const ny = h > 1 ? (y / (h - 1)) * 2 - 1 : 0;
+        for (let x = 0; x < w; x++) {
+          const p = y * w + x, i = p * 4;
+          const a = src[i + 3];
+          if (a === 0) continue;
+          const dist = mask.distIn[p];
+          const sw = (mask.skinW[p] / 255) * skinStrength;
+          const hw = (mask.hairW[p] / 255) * hairStrength;
+          const band = hw > sw ? bandBase * 0.55 : bandBase;   // 머리카락 쪽 좁게, 피부/턱 쪽 넓게
+          const inBand = dist <= band && bgLow;
+          if (sw < 0.03 && hw < 0.03 && !inBand && dist > 3 && !light && detailK === 0) {
+            out[i] = src[i]; out[i + 1] = src[i + 1]; out[i + 2] = src[i + 2]; out[i + 3] = a;
+            continue;
+          }
+          const nx = w > 1 ? (x / (w - 1)) * 2 - 1 : 0;
+          let L = mask.lab[p * 3] / 2, A = mask.lab[p * 3 + 1] / 2, B = mask.lab[p * 3 + 2] / 2;
+          if (sw >= 0.03 && skinGrad && fgSkin) {
+            const tL = skinGrad.base[0] + skinGrad.gx[0] * nx + skinGrad.gy[0] * ny;
+            const tA = skinGrad.base[1] + skinGrad.gx[1] * nx + skinGrad.gy[1] * ny;
+            const tB = skinGrad.base[2] + skinGrad.gx[2] * nx + skinGrad.gy[2] * ny;
+            const k = sw * 1.12;
+            A += (tA - fgSkin[1]) * k;
+            B += (tB - fgSkin[2]) * k;
+            L += clampNum(tL - fgSkin[0], -38, 38) * k * 0.98;  // 밝기 무늬(상대 차이)는 보존하고 평균만 이동
+          }
+          if (hw >= 0.03 && hairGrad && fgHair) {
+            const tL = hairGrad.base[0] + hairGrad.gx[0] * nx + hairGrad.gy[0] * ny;
+            const tA = hairGrad.base[1] + hairGrad.gx[1] * nx + hairGrad.gy[1] * ny;
+            const tB = hairGrad.base[2] + hairGrad.gx[2] * nx + hairGrad.gy[2] * ny;
+            const k = hw * 1.12;
+            A += (tA - fgHair[1]) * k;
+            B += (tB - fgHair[2]) * k;
+            L += clampNum(tL - fgHair[0], -44, 44) * k * 0.98;  // 가닥 밝기 디테일(상대 차이) 보존
+          }
+          if (light) {
+            const covered = Math.max(sw, hw); // 피부/머리카락은 이미 방향별 색 이동을 받음
+            L += (light.gx * nx + light.gy * ny) * lightStrength * (1 - covered * 0.65);
+          }
+          labToRgb(L, A, B, tmpRgb);
+          let r = tmpRgb[0], g = tmpRgb[1], b = tmpRgb[2];
+          // 선명도 매칭: 디테일(원본-저주파)을 감쇠/증폭 (색 이동이 반영된 저주파 기준)
+          if (detailK !== 0 && dist > 2) {
+            const si2 = p * 3;
+            r += (mask.effRGB[si2] - mask.srcLow[si2]) * detailK;
+            g += (mask.effRGB[si2 + 1] - mask.srcLow[si2 + 1]) * detailK;
+            b += (mask.effRGB[si2 + 2] - mask.srcLow[si2 + 2]) * detailK;
+          }
+          // 경계 밴드 블렌딩: 배경 저주파 흐름으로 잇고 원본 디테일(고주파)은 유지
+          if (inBand) {
+            const wBand = 0.78 * Math.min(1, master) * Math.pow(1 - dist / Math.max(1, band), 1.6);
+            if (wBand > 0.01) {
+              const lx = (x - w / 2) * (layer.flipX ? -layer.scale : layer.scale);
+              const ly = (y - h / 2) * layer.scale;
+              const gx = Math.round(layer.x + lx * cosR - ly * sinR);
+              const gy = Math.round(layer.y + lx * sinR + ly * cosR);
+              if (gx >= 0 && gy >= 0 && gx < bgLow.w && gy < bgLow.h) {
+                const bi = (gy * bgLow.w + gx) * 3;
+                const si = p * 3;
+                r += (bgLow.rgb[bi] - mask.srcLow[si]) * wBand;
+                g += (bgLow.rgb[bi + 1] - mask.srcLow[si + 1]) * wBand;
+                b += (bgLow.rgb[bi + 2] - mask.srcLow[si + 2]) * wBand;
+              }
+            }
+          }
+          if (grainAmp > 0.15 && (detailStrength > 0 ? dist > 2 : (sw > 0.1 || hw > 0.1))) {
+            const hash = (((p * 2654435761) >>> 24) / 255 - 0.5) * 2 * grainAmp;
+            r += hash; g += hash; b += hash;
+          }
+          // 알파: 1~2px 침식 후 부위별 페더
+          const erode = 1.8;
+          const featherPx = hw > sw ? 1.4 : 1.6 + feather * 3.2;
+          const alphaFactor = dist <= erode ? smoothstep(dist / Math.max(0.6, erode)) * 0.4
+            : 0.4 + 0.6 * smoothstep((dist - erode) / featherPx);
+          out[i] = clampNum(r, 0, 255);
+          out[i + 1] = clampNum(g, 0, 255);
+          out[i + 2] = clampNum(b, 0, 255);
+          out[i + 3] = a * (dist > erode + featherPx ? 1 : alphaFactor);
+        }
+      }
+
+      if (!layer._tempCanvas) layer._tempCanvas = document.createElement('canvas');
+      const tempCanvas = layer._tempCanvas;
+      if (tempCanvas.width !== w || tempCanvas.height !== h) { tempCanvas.width = w; tempCanvas.height = h; }
+      tempCanvas.getContext('2d').putImageData(outImg, 0, 0);
+
+      const dCtx = layer.displayCanvas.getContext('2d');
+      dCtx.clearRect(0, 0, w, h);
+      dCtx.save();
+      const bVal = 100 + layer.brightness * 0.6;
+      const cVal = 100 + layer.contrast * 1.2;
+      const sVal = 100 + layer.saturation;
+      dCtx.filter = `brightness(${bVal}%) contrast(${cVal}%) saturate(${sVal}%) hue-rotate(${layer.hue}deg)`;
+      dCtx.drawImage(tempCanvas, 0, 0);
+      dCtx.restore();
+
+      buildContactShadow(layer, hasBg ? master : 0);
+      perfStats.updates++;
+      perfStats.lastMs = performance.now() - t0;
+      perfStats.totalMs += perfStats.lastMs;
+    }
+
+    // 턱/머리 아래 약한 접촉 그림자 (렌더·내보내기 공통)
+    function buildContactShadow(layer, master) {
+      const w = layer.width, h = layer.height;
+      if (!layer._shadowCanvas) layer._shadowCanvas = document.createElement('canvas');
+      const sc = layer._shadowCanvas;
+      if (sc.width !== w || sc.height !== h) { sc.width = w; sc.height = h; }
+      const sCtx = sc.getContext('2d', { willReadFrequently: true });
+      sCtx.clearRect(0, 0, w, h);
+      const strength = 0.17 * Math.min(1, master == null ? 1 : master);
+      layer._shadowStrength = strength;
+      if (strength <= 0.01 || !layer._mask) return;
+      if (!layer._shadowImg || layer._shadowImg.width !== w) layer._shadowImg = new ImageData(w, h);
+      const img = layer._shadowImg, d = img.data;
+      d.fill(0);
+      const alpha = layer._mask.alpha, dist = layer._mask.distIn;
+      for (let y = 0; y < h; y++) {
+        const vGrad = 0.25 + 0.75 * (y / Math.max(1, h - 1)); // 아래쪽(턱/목) 강하게
+        for (let x = 0; x < w; x++) {
+          const p = y * w + x;
+          if (alpha[p] < 20 || dist[p] > 26) continue;
+          const edge = 1 - dist[p] / 26;
+          d[p * 4 + 3] = 255 * strength * vGrad * edge;
+        }
+      }
+      if (!layer._shadowTmp) layer._shadowTmp = document.createElement('canvas');
+      const tmp = layer._shadowTmp;
+      if (tmp.width !== w || tmp.height !== h) { tmp.width = w; tmp.height = h; }
+      tmp.getContext('2d').putImageData(img, 0, 0);
+      const sw = Math.max(2, Math.round(w / 6)), sh = Math.max(2, Math.round(h / 6));
+      _blurTmp.width = sw; _blurTmp.height = sh;
+      const bCtx = _blurTmp.getContext('2d');
+      bCtx.clearRect(0, 0, sw, sh);
+      bCtx.drawImage(tmp, 0, 0, sw, sh);
+      sCtx.imageSmoothingEnabled = true;
+      sCtx.drawImage(_blurTmp, 0, 0, w, h);
+    }
+
+    // ---- rAF 코얼레싱 스케줄러 ----
+    const _pendingUpdates = new Map();
+    let _updateRaf = 0, _renderRaf = 0;
+    function scheduleLayerUpdate(layer, opts) {
+      if (!layer || layer.type !== 'cutout') return;
+      perfStats.scheduled++;
+      if (_pendingUpdates.has(layer.id)) perfStats.coalesced++;
+      const prev = _pendingUpdates.get(layer.id);
+      _pendingUpdates.set(layer.id, { layer, fast: !!(opts && opts.fast) && !(prev && !prev.fast) });
+      if (!_updateRaf) {
+        _updateRaf = requestAnimationFrame(() => {
+          _updateRaf = 0;
+          const jobs = Array.from(_pendingUpdates.values());
+          _pendingUpdates.clear();
+          jobs.forEach(j => updateLayerDisplay(j.layer, { fast: j.fast }));
+          renderMainCanvas();
+        });
+      }
+    }
+    function scheduleRender() {
+      if (_renderRaf) return;
+      _renderRaf = requestAnimationFrame(() => { _renderRaf = 0; renderMainCanvas(); });
+    }
+    function flushPendingUpdates() {
+      if (_pendingUpdates.size) {
+        const jobs = Array.from(_pendingUpdates.values());
+        _pendingUpdates.clear();
+        jobs.forEach(j => updateLayerDisplay(j.layer, { fast: false }));
+      }
+    }
+    function invalidateLayerMask(layer) {
+      if (!layer) return;
+      layer._maskDirty = true;
+      layer._bgKey = null;
+    }
+
+    // =========================================================================
+    // 메인 캔버스 렌더링
+    // =========================================================================
+    // 합성 그리기 (메인 렌더와 문지르기 샘플링이 공유)
+    function drawComposite(ctx, opts) {
+      const hideOverlay = !!(opts && opts.hideOverlay);
+      const forSample = !!(opts && opts.forSample); // 문지르기 샘플: 그림자·원본비교 제외
+      ctx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+      ctx.drawImage(state.bgCanvas, 0, 0);
+      state.layers.forEach(layer => {
+        ctx.save();
+        ctx.translate(layer.x, layer.y);
+        ctx.rotate((layer.rotation * Math.PI) / 180);
+        ctx.scale(layer.flipX ? -layer.scale : layer.scale, layer.scale);
+        const showOriginal = !hideOverlay && !forSample && state.compareOriginal && layer.id === state.selectedId && layer.type === 'cutout';
+        if (!forSample && !showOriginal && layer.type === 'cutout' && layer._shadowCanvas && layer._shadowStrength > 0.01) {
+          const ld = layer._lightDir || { gx: 0, gy: 0 };
+          const shX = clampNum(-ld.gx * 0.9, -14, 14) / Math.max(0.3, layer.scale);
+          const shY = (9 + clampNum(-ld.gy * 0.7, -7, 10)) / Math.max(0.3, layer.scale);
+          ctx.drawImage(layer._shadowCanvas, -layer.width / 2 + shX, -layer.height / 2 + shY);
+        }
+        ctx.drawImage(showOriginal ? layer.originalCanvas : layer.displayCanvas, -layer.width / 2, -layer.height / 2);
+        if (!hideOverlay && !forSample && layer.id === state.selectedId && state.tool === 'move') {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.lineWidth = 2 / layer.scale;
+          ctx.setLineDash([6 / layer.scale, 5 / layer.scale]);
+          ctx.strokeRect(-layer.width / 2, -layer.height / 2, layer.width, layer.height);
+        }
+        ctx.restore();
+      });
+    }
+
+    // 레이어 로컬 좌표(중심 기준, 비스케일) -> 캔버스 좌표
+    function layerLocalToCanvas(layer, lx, ly) {
+      const X = (layer.flipX ? -1 : 1) * layer.scale * lx;
+      const Y = layer.scale * ly;
+      const rad = (layer.rotation * Math.PI) / 180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      return { x: layer.x + X * cos - Y * sin, y: layer.y + X * sin + Y * cos };
+    }
+    // 네 모서리 캔버스 좌표 [{sx,sy,x,y}] (sx,sy: -1/+1)
+    function layerCorners(layer) {
+      return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
+        const pt = layerLocalToCanvas(layer, sx * layer.width / 2, sy * layer.height / 2);
+        return { sx, sy, x: pt.x, y: pt.y };
+      });
+    }
+    function canvasDisplayScale() {
+      const rect = mainCanvas.getBoundingClientRect();
+      return rect.width > 0 ? rect.width / mainCanvas.width : 1;
+    }
+    // 모서리 핸들 히트 테스트 (판정은 시각 핸들보다 넉넉하게)
+    function hitTestCornerHandle(layer, cx, cy) {
+      if (!layer) return null;
+      // 화면 기준 약 28px 반경. 단, 최소 크기 조각은 중심 이동 영역을 남기도록 대각선의 45%로 제한
+      const tol = Math.min(28 / Math.max(0.05, canvasDisplayScale()),
+        Math.hypot(layer.width, layer.height) * layer.scale * 0.45);
+      let best = null, bestDist = Infinity;
+      layerCorners(layer).forEach(c => {
+        const d = Math.hypot(cx - c.x, cy - c.y);
+        if (d <= tol && d < bestDist) { best = c; bestDist = d; }
+      });
+      return best;
+    }
+
+    function renderMainCanvas(hideOverlay = false) {
+      const hint = document.getElementById('emptyHint');
+      if (hint) hint.classList.toggle('hidden', state.hasBackground || state.layers.length > 0);
+      drawComposite(mainCtx, { hideOverlay });
+      // 선택 레이어 네 모서리 크기 조절 핸들 (이동/변형 모드, 내보내기 제외)
+      if (!hideOverlay && state.tool === 'move') {
+        const layer = getSelectedLayer();
+        if (layer) {
+          const ds = Math.max(0.05, canvasDisplayScale());
+          const r = 10 / ds;
+          layerCorners(layer).forEach(c => {
+            mainCtx.save();
+            mainCtx.beginPath();
+            mainCtx.arc(c.x, c.y, r, 0, Math.PI * 2);
+            mainCtx.fillStyle = '#ffffff';
+            mainCtx.fill();
+            mainCtx.lineWidth = 2.5 / ds;
+            mainCtx.strokeStyle = '#0284c7';
+            mainCtx.stroke();
+            mainCtx.beginPath();
+            mainCtx.arc(c.x, c.y, r * 0.38, 0, Math.PI * 2);
+            mainCtx.fillStyle = '#0284c7';
+            mainCtx.fill();
+            mainCtx.restore();
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // 좌표 변환 (화면 포인터 -> 캔버스 좌표 -> 레이어 로컬 좌표)
+    // =========================================================================
+    function getCanvasPoint(clientX, clientY) {
+      const rect = mainCanvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * mainCanvas.width,
+        y: ((clientY - rect.top) / rect.height) * mainCanvas.height
+      };
+    }
+
+    function canvasToLayerLocal(layer, cx, cy) {
+      const dx = cx - layer.x;
+      const dy = cy - layer.y;
+      const rad = (-layer.rotation * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      let lx = (dx * cos - dy * sin) / layer.scale;
+      let ly = (dx * sin + dy * cos) / layer.scale;
+      if (layer.flipX) lx = -lx;
+      return {
+        x: lx + layer.width / 2,
+        y: ly + layer.height / 2
+      };
+    }
+
+    function sampleLayerAlpha(layer, lx, ly) {
+      const x = Math.round(lx), y = Math.round(ly);
+      if (x < 0 || y < 0 || x >= layer.width || y >= layer.height) return 0;
+      if (layer._mask && layer._mask.alpha) return layer._mask.alpha[y * layer.width + x];
+      if (!layer._alphaCache) {
+        const c = layer.workCanvas.getContext('2d', { willReadFrequently: true });
+        const data = c.getImageData(0, 0, layer.width, layer.height).data;
+        const arr = new Uint8Array(layer.width * layer.height);
+        for (let p = 0; p < arr.length; p++) arr[p] = data[p * 4 + 3];
+        layer._alphaCache = arr;
+      }
+      return layer._alphaCache[y * layer.width + x];
+    }
+
+    function hitTestLayer(cx, cy) {
+      for (let i = state.layers.length - 1; i >= 0; i--) {
+        const layer = state.layers[i];
+        const local = canvasToLayerLocal(layer, cx, cy);
+        if (local.x < -8 || local.x > layer.width + 8 || local.y < -8 || local.y > layer.height + 8) continue;
+        // 알파 기반 판정: 투명한 부분은 아래 레이어로 통과 (작은 조각용 6px 허용 반경)
+        let hit = sampleLayerAlpha(layer, local.x, local.y) >= 24;
+        if (!hit) {
+          const tol = 6;
+          outer: for (let dy = -tol; dy <= tol; dy += 3) {
+            for (let dx = -tol; dx <= tol; dx += 3) {
+              if (sampleLayerAlpha(layer, local.x + dx, local.y + dy) >= 24) { hit = true; break outer; }
+            }
+          }
+        }
+        if (hit) return layer;
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 핵심 알고리즘 2 & 3: 문지르기(Smudge) & 부분 지우개(Eraser/Restore)
+    // =========================================================================
+    // =========================================================================
+    // 획 단위 전역 히스토리: 배경+레이어를 함께 패치(변경 영역만)로 저장
+    // - 배경만 문지른 획, 경계를 가로지른 획, 지우개 획 모두 한 획 단위 취소/복원
+    // =========================================================================
+    function cropPatch(full, x, y, w, h) {
+      if (!full) return null;
+      const x0 = Math.max(0, Math.floor(x)), y0 = Math.max(0, Math.floor(y));
+      const x1 = Math.min(full.width, Math.ceil(x + w)), y1 = Math.min(full.height, Math.ceil(y + h));
+      if (x1 <= x0 || y1 <= y0) return null;
+      const pw = x1 - x0, ph = y1 - y0;
+      const out = new ImageData(pw, ph);
+      const src = full.data, dst = out.data;
+      for (let row = 0; row < ph; row++) {
+        const srcOff = ((y0 + row) * full.width + x0) * 4;
+        dst.set(src.subarray(srcOff, srcOff + pw * 4), row * pw * 4);
+      }
+      return { x: x0, y: y0, data: out };
+    }
+    function patchBytes(patch) { return patch ? patch.data.width * patch.data.height * 4 : 0; }
+
+    // 브러시 획 시작: 배경/레이어 전체를 임시 캡처하고, 종료 시 변경 영역만 패치로 축소
+    function beginStrokeCapture(tool, layer) {
+      state._stroke = {
+        tool,
+        layerId: layer && layer.type === 'cutout' ? layer.id : null,
+        bgBefore: state.hasBackground
+          ? state.bgCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, state.bgCanvas.width, state.bgCanvas.height)
+          : null,
+        layerBefore: layer && layer.type === 'cutout'
+          ? layer.workCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, layer.width, layer.height)
+          : null,
+        canvasBox: null, // {minX,minY,maxX,maxY} 캔버스 좌표
+        localBox: null,  // 레이어 로컬 좌표
+        dirty: false,
+      };
+    }
+    function expandBox(box, x, y, r) {
+      if (!box) return { minX: x - r, minY: y - r, maxX: x + r, maxY: y + r };
+      box.minX = Math.min(box.minX, x - r); box.minY = Math.min(box.minY, y - r);
+      box.maxX = Math.max(box.maxX, x + r); box.maxY = Math.max(box.maxY, y + r);
+      return box;
+    }
+    function noteStrokeCanvasPoint(x, y, r) {
+      const st = state._stroke; if (!st) return;
+      st.canvasBox = expandBox(st.canvasBox, x, y, r);
+      st.dirty = true;
+    }
+    function noteStrokeLocalPoint(x, y, r) {
+      const st = state._stroke; if (!st) return;
+      st.localBox = expandBox(st.localBox, x, y, r);
+      st.dirty = true;
+    }
+    function finishStrokeCapture() {
+      const st = state._stroke;
+      state._stroke = null;
+      if (!st || !st.dirty) return;
+      const layer = st.layerId ? state.layers.find(l => l.id === st.layerId) : null;
+      const entry = { layerId: st.layerId, bgBefore: null, bgAfter: null, layerBefore: null, layerAfter: null };
+      if (st.bgBefore && st.canvasBox && state.hasBackground) {
+        const b = st.canvasBox;
+        entry.bgBefore = cropPatch(st.bgBefore, b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+        const bgAfterFull = state.bgCanvas.getContext('2d', { willReadFrequently: true })
+          .getImageData(0, 0, state.bgCanvas.width, state.bgCanvas.height);
+        entry.bgAfter = cropPatch(bgAfterFull, b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+      }
+      if (st.layerBefore && layer && st.localBox) {
+        const b = st.localBox;
+        entry.layerBefore = cropPatch(st.layerBefore, b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+        const layerAfterFull = layer.workCanvas.getContext('2d', { willReadFrequently: true })
+          .getImageData(0, 0, layer.width, layer.height);
+        entry.layerAfter = cropPatch(layerAfterFull, b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+      }
+      if (!entry.bgBefore && !entry.layerBefore) return;
+      pushEditHistory(entry);
+    }
+    function pushEditHistory(entry) {
+      state.editHistory = state.editHistory.slice(0, state.editHistoryIndex + 1);
+      state.editHistory.push(entry);
+      state.editHistoryIndex++;
+      // 메모리 상한: 패치 합계 최대 24MB, 최대 30단계
+      const maxBytes = 24 * 1024 * 1024;
+      const total = () => state.editHistory.reduce((sum, e) =>
+        sum + patchBytes(e.bgBefore) + patchBytes(e.bgAfter) + patchBytes(e.layerBefore) + patchBytes(e.layerAfter), 0);
+      while (state.editHistory.length > 1 && (state.editHistory.length > 30 || total() > maxBytes)) {
+        state.editHistory.shift();
+        state.editHistoryIndex--;
+      }
+      updateUndoRedoButtons();
+    }
+    function applyHistoryEntry(entry, direction) {
+      const bgPatch = direction === 'undo' ? entry.bgBefore : entry.bgAfter;
+      const layerPatch = direction === 'undo' ? entry.layerBefore : entry.layerAfter;
+      let bgChanged = false;
+      if (bgPatch && state.hasBackground) {
+        state.bgCanvas.getContext('2d', { willReadFrequently: true }).putImageData(bgPatch.data, bgPatch.x, bgPatch.y);
+        state._bgVersion++;
+        bgChanged = true;
+      }
+      const layer = entry.layerId ? state.layers.find(l => l.id === entry.layerId) : null;
+      if (layerPatch && layer && layer.type === 'cutout') {
+        layer.workCanvas.getContext('2d', { willReadFrequently: true }).putImageData(layerPatch.data, layerPatch.x, layerPatch.y);
+        layer._alphaCache = null;
+        invalidateLayerMask(layer);
+        scheduleLayerUpdate(layer);
+      }
+      if (bgChanged) {
+        // 배경이 바뀌었으니 모든 조각의 배경 샘플 무효화
+        state.layers.forEach(l => { if (l.type === 'cutout') { l._bgKey = null; scheduleLayerUpdate(l); } });
+      }
+      renderMainCanvas();
+      updateUndoRedoButtons();
+    }
+    // 삭제된 조각만의 획처럼 적용할 패치가 없는 항목은 건너뛰어 취소/복원이 삼켜지지 않게 함
+    function historyEntryApplicable(entry, direction) {
+      const bgPatch = direction === 'undo' ? entry.bgBefore : entry.bgAfter;
+      const layerPatch = direction === 'undo' ? entry.layerBefore : entry.layerAfter;
+      if (bgPatch && state.hasBackground) return true;
+      if (layerPatch && entry.layerId && state.layers.some(l => l.id === entry.layerId && l.type === 'cutout')) return true;
+      return false;
+    }
+    function undoLayerEdit() {
+      while (state.editHistoryIndex >= 0 &&
+             !historyEntryApplicable(state.editHistory[state.editHistoryIndex], 'undo')) {
+        state.editHistoryIndex--;
+      }
+      if (state.editHistoryIndex < 0) { updateUndoRedoButtons(); return; }
+      const entry = state.editHistory[state.editHistoryIndex];
+      state.editHistoryIndex--;
+      applyHistoryEntry(entry, 'undo');
+      showToast('실행 취소되었습니다.');
+    }
+    function redoLayerEdit() {
+      while (state.editHistoryIndex < state.editHistory.length - 1 &&
+             !historyEntryApplicable(state.editHistory[state.editHistoryIndex + 1], 'redo')) {
+        state.editHistoryIndex++;
+      }
+      if (state.editHistoryIndex >= state.editHistory.length - 1) { updateUndoRedoButtons(); return; }
+      state.editHistoryIndex++;
+      const entry = state.editHistory[state.editHistoryIndex];
+      applyHistoryEntry(entry, 'redo');
+      showToast('다시 실행되었습니다.');
+    }
+    function updateUndoRedoButtons() {
+      const btnUndo = document.getElementById('btnUndo');
+      const btnRedo = document.getElementById('btnRedo');
+      if (btnUndo) btnUndo.disabled = state.editHistoryIndex < 0;
+      if (btnRedo) btnRedo.disabled = state.editHistoryIndex >= state.editHistory.length - 1;
+    }
+
+    function applyEraserAt(layer, lx, ly) {
+      const ctx = layer.workCanvas.getContext('2d', { willReadFrequently: true });
+      const radius = (state.eraserSize / layer.scale) * 0.7;
+      const strength = state.eraserOpacity;
+
+      if (state.eraserSubMode === 'erase') {
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        const grad = ctx.createRadialGradient(lx, ly, radius * 0.15, lx, ly, radius);
+        grad.addColorStop(0, `rgba(0,0,0,${strength})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(lx, ly, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        const temp = document.createElement('canvas');
+        const size = Math.ceil(radius * 2) + 2;
+        temp.width = size;
+        temp.height = size;
+        const tCtx = temp.getContext('2d');
+
+        const grad = tCtx.createRadialGradient(size / 2, size / 2, radius * 0.15, size / 2, size / 2, radius);
+        grad.addColorStop(0, `rgba(0,0,0,${strength})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        tCtx.fillStyle = grad;
+        tCtx.fillRect(0, 0, size, size);
+
+        tCtx.globalCompositeOperation = 'source-in';
+        tCtx.drawImage(layer.originalCanvas, lx - size / 2, ly - size / 2, size, size, 0, 0, size, size);
+
+        ctx.save();
+        ctx.drawImage(temp, lx - size / 2, ly - size / 2);
+        ctx.restore();
+      }
+    }
+
+    // 경계 다듬기: 브러시 영역에서 전경(조각 안쪽)/배경(바깥쪽) 색 모델을 만들어
+    // 픽셀마다 색 거리로 알파를 다시 계산. 머리카락 가닥은 살리고 배경 묻은 테두리는 걷어냄.
+    function applyRefineAt(layer, lx, ly) {
+      if (!layer || layer.type !== 'cutout') return;
+      if (!layer._mask || layer._maskDirty) buildLayerMask(layer);
+      const mask = layer._mask;
+      const w = layer.width, h = layer.height;
+      const radius = Math.max(6, (state.eraserSize / layer.scale) * 0.95);
+      const strength = state.eraserOpacity;
+      const x0 = Math.max(0, Math.floor(lx - radius)), x1 = Math.min(w - 1, Math.ceil(lx + radius));
+      const y0 = Math.max(0, Math.floor(ly - radius)), y1 = Math.min(h - 1, Math.ceil(ly + radius));
+      if (x1 < x0 || y1 < y0) return;
+      const wCtx = layer.workCanvas.getContext('2d', { willReadFrequently: true });
+      const img = wCtx.getImageData(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+      const data = img.data, rw = x1 - x0 + 1;
+      // 전경 샘플: 브러시 안쪽 깊은 곳(distIn 큼), 배경 샘플: 알파 바깥의 실제 배경 픽셀
+      const fgS = [], bgS = [];
+      const bgCtx = state.hasBackground ? state.bgCanvas.getContext('2d', { willReadFrequently: true }) : null;
+      const bgData = bgCtx ? bgCtx.getImageData(0, 0, state.bgCanvas.width, state.bgCanvas.height).data : null;
+      const bgW = state.bgCanvas.width, bgH = state.bgCanvas.height;
+      for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) {
+        const p = y * w + x;
+        const dBrush = Math.hypot(x - lx, y - ly);
+        if (dBrush > radius * 1.15) continue;
+        const i = ((y - y0) * rw + (x - x0)) * 4;
+        if (mask.alpha[p] >= 200 && mask.distIn[p] >= 6) {
+          fgS.push(data[i], data[i + 1], data[i + 2]);
+        } else if (mask.alpha[p] < 24 && bgData) {
+          const c = layerLocalToCanvas(layer, x - w / 2, y - h / 2);
+          const gx = Math.round(c.x), gy = Math.round(c.y);
+          if (gx >= 0 && gy >= 0 && gx < bgW && gy < bgH) {
+            const bi = (gy * bgW + gx) * 4;
+            bgS.push(bgData[bi], bgData[bi + 1], bgData[bi + 2]);
+          }
+        }
+      }
+      // 샘플 부족 시 완화: 전경은 알파 높은 픽셀, 배경은 경계 띠의 비전경 색으로 대체
+      if (fgS.length < 90) {
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+          const p = y * w + x;
+          if (mask.alpha[p] >= 200 && mask.distIn[p] >= 3) {
+            const i = ((y - y0) * rw + (x - x0)) * 4;
+            fgS.push(data[i], data[i + 1], data[i + 2]);
+          }
+        }
+      }
+      if (fgS.length < 30 || bgS.length < 30) return; // 모델을 만들 수 없으면 건드리지 않음
+      const model = samples => {
+        const n = samples.length / 3;
+        const mean = [0, 0, 0];
+        for (let i = 0; i < samples.length; i += 3) { mean[0] += samples[i]; mean[1] += samples[i + 1]; mean[2] += samples[i + 2]; }
+        mean[0] /= n; mean[1] /= n; mean[2] /= n;
+        const varr = [0, 0, 0];
+        for (let i = 0; i < samples.length; i += 3) {
+          varr[0] += (samples[i] - mean[0]) ** 2;
+          varr[1] += (samples[i + 1] - mean[1]) ** 2;
+          varr[2] += (samples[i + 2] - mean[2]) ** 2;
+        }
+        return { mean, sd: varr.map(v => Math.max(14, Math.sqrt(v / n))) };
+      };
+      const fgM = model(fgS), bgM = model(bgS);
+      const distTo = (m, r, g, b) => Math.sqrt(
+        ((r - m.mean[0]) / m.sd[0]) ** 2 + ((g - m.mean[1]) / m.sd[1]) ** 2 + ((b - m.mean[2]) / m.sd[2]) ** 2);
+      const edgeReach = Math.max(7, radius * 0.75); // 경계에서 이 거리 안쪽까지만 알파 재계산
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const dBrush = Math.hypot(x - lx, y - ly);
+        if (dBrush > radius) continue;
+        const p = y * w + x;
+        if (mask.distIn[p] > edgeReach && mask.alpha[p] >= 200) continue; // 깊은 내부는 보호
+        const i = ((y - y0) * rw + (x - x0)) * 4;
+        const a0 = data[i + 3];
+        if (a0 < 8) continue; // 완전히 지워진 곳은 되살리지 않음
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const dFg = distTo(fgM, r, g, b), dBg = distTo(bgM, r, g, b);
+        // 전경에 가까울수록 알파 1, 배경에 가까울수록 0 (부드러운 전이)
+        const aTarget = 1 / (1 + Math.exp(-(dBg - dFg) * 1.6));
+        const falloff = smoothstep(1 - dBrush / radius);
+        const k = strength * (0.35 + 0.65 * falloff);
+        const aNew = clamp01((a0 / 255) * (1 - k) + aTarget * k);
+        data[i + 3] = Math.round(aNew * 255);
+        // 색 오염 제거: 반투명 픽셀에서 배경색 성분을 빼 전경색 복원
+        if (aNew > 0.04 && aNew < 0.97) {
+          const kk = k * 0.85;
+          const ur = clampNum((r - (1 - aTarget) * bgM.mean[0]) / Math.max(0.08, aTarget), 0, 255);
+          const ug = clampNum((g - (1 - aTarget) * bgM.mean[1]) / Math.max(0.08, aTarget), 0, 255);
+          const ub = clampNum((b - (1 - aTarget) * bgM.mean[2]) / Math.max(0.08, aTarget), 0, 255);
+          data[i] = r * (1 - kk) + ur * kk;
+          data[i + 1] = g * (1 - kk) + ug * kk;
+          data[i + 2] = b * (1 - kk) + ub * kk;
+        }
+      }
+      wCtx.putImageData(img, x0, y0);
+      noteStrokeLocalPoint(lx, ly, radius + 2);
+    }
+
+    // 문지르기 샘플용 합성 캔버스 준비 (획 시작 시 1회)
+    function prepareSmudgeComposite() {
+      if (!state._smudgeComposite) state._smudgeComposite = document.createElement('canvas');
+      const c = state._smudgeComposite;
+      if (c.width !== mainCanvas.width || c.height !== mainCanvas.height) {
+        c.width = mainCanvas.width; c.height = mainCanvas.height;
+      }
+      drawComposite(c.getContext('2d', { willReadFrequently: true }), { hideOverlay: true, forSample: true });
+      return c;
+    }
+
+    // 합성 화면에서 스탬프를 떠서 배경과 선택 조각(알파 안쪽)에 함께 칠함
+    // -> 경계를 가로지르면 배경색과 조각색이 서로 섞이며 이어짐
+    function applySmudgeStep(layer, fromX, fromY, toX, toY) {
+      const radius = Math.max(4, state.smudgeSize * 0.75); // 캔버스 좌표 반경
+      const size = Math.ceil(radius * 2);
+      const strength = state.smudgeStrength;
+      const composite = state._smudgeComposite || prepareSmudgeComposite();
+
+      if (!state._smudgeStamp) state._smudgeStamp = document.createElement('canvas');
+      const stamp = state._smudgeStamp;
+      if (stamp.width !== size || stamp.height !== size) { stamp.width = size; stamp.height = size; }
+      const sCtx = stamp.getContext('2d', { willReadFrequently: true });
+      sCtx.globalCompositeOperation = 'source-over';
+      sCtx.clearRect(0, 0, size, size);
+      sCtx.drawImage(composite, fromX - radius, fromY - radius, size, size, 0, 0, size, size);
+      sCtx.globalCompositeOperation = 'destination-in';
+      const eff = Math.min(0.8, strength * 1.05);
+      const grad = sCtx.createRadialGradient(radius, radius, radius * 0.1, radius, radius, radius);
+      grad.addColorStop(0, `rgba(0,0,0,${eff})`);
+      grad.addColorStop(0.55, `rgba(0,0,0,${eff * 0.7})`);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, size, size);
+      sCtx.globalCompositeOperation = 'source-over';
+
+      // 1) 배경에 칠하기 (배경 이미지도 문질러짐)
+      if (state.hasBackground) {
+        state.bgCanvas.getContext('2d', { willReadFrequently: true })
+          .drawImage(stamp, toX - radius, toY - radius);
+      }
+      // 2) 선택 조각 안쪽에도 칠하기 (알파 모양은 유지: source-atop)
+      if (layer && layer.type === 'cutout') {
+        const local = canvasToLayerLocal(layer, toX, toY);
+        const wCtx = layer.workCanvas.getContext('2d', { willReadFrequently: true });
+        wCtx.save();
+        wCtx.globalCompositeOperation = 'source-atop';
+        wCtx.translate(local.x, local.y);
+        // 캔버스->로컬 역변환 순서: 반전/스케일을 먼저, 회전을 나중에 (반전+회전 시 방향 유지)
+        wCtx.scale(layer.flipX ? -1 : 1, 1);
+        wCtx.rotate((-layer.rotation * Math.PI) / 180);
+        wCtx.scale(1 / layer.scale, 1 / layer.scale);
+        wCtx.drawImage(stamp, -radius, -radius, size, size);
+        wCtx.restore();
+        noteStrokeLocalPoint(local.x, local.y, radius / layer.scale + 2);
+      }
+      // 3) 샘플용 합성도 갱신해 다음 스텝이 이어서 섞이게
+      composite.getContext('2d', { willReadFrequently: true })
+        .drawImage(stamp, toX - radius, toY - radius);
+      noteStrokeCanvasPoint(fromX, fromY, radius + 2);
+      noteStrokeCanvasPoint(toX, toY, radius + 2);
+    }
+
+    // =========================================================================
+    // 메인 캔버스 포인터(마우스 & 터치) 이벤트
+    // =========================================================================
+    function setupMainCanvasEvents() {
+      const cursorEl = document.getElementById('brushCursor');
+      const pointers = new Map();
+      let pinch = null;
+      let primaryPointerId = null; // 획/드래그를 시작한 포인터 (두 번째 손가락이 획을 점프·종료시키지 않게)
+      let lastCanvasPos = null; // 문지르기 캔버스 좌표 추적
+      // 조각 중심이 캔버스 밖으로 나가 분실되지 않게 제한 (가장자리 반쯤 걸친 배치는 허용)
+      function clampLayerCenter(layer) {
+        layer.x = Math.min(mainCanvas.width, Math.max(0, layer.x));
+        layer.y = Math.min(mainCanvas.height, Math.max(0, layer.y));
+      }
+
+      function updateCursorOverlay(clientX, clientY, visible) {
+        if (!visible || (state.tool !== 'smudge' && state.tool !== 'eraser')) {
+          cursorEl.classList.add('hidden');
+          return;
+        }
+        const rect = mainCanvas.getBoundingClientRect();
+        const displayScale = rect.width / mainCanvas.width;
+        const sizePx = (state.tool === 'smudge' ? state.smudgeSize : state.eraserSize) * displayScale * 1.4;
+        cursorEl.style.width = `${Math.max(12, sizePx)}px`;
+        cursorEl.style.height = `${Math.max(12, sizePx)}px`;
+        cursorEl.style.left = `${clientX}px`;
+        cursorEl.style.top = `${clientY}px`;
+        cursorEl.style.backgroundColor = state.tool === 'smudge'
+          ? 'rgba(56, 189, 248, 0.22)'
+          : (state.eraserSubMode === 'erase' ? 'rgba(248, 113, 113, 0.22)'
+            : (state.eraserSubMode === 'refine' ? 'rgba(167, 139, 250, 0.28)' : 'rgba(74, 222, 128, 0.22)'));
+        cursorEl.classList.remove('hidden');
+      }
+
+      function startPinch() {
+        const layer = getSelectedLayer();
+        if (!layer) return;
+        const pts = Array.from(pointers.values());
+        if (pts.length < 2) return;
+        const a = getCanvasPoint(pts[0].x, pts[0].y), b = getCanvasPoint(pts[1].x, pts[1].y);
+        pinch = {
+          layerId: layer.id,
+          startDist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)),
+          startAngle: Math.atan2(b.y - a.y, b.x - a.x),
+          startMid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+          startScale: layer.scale,
+          startRotation: layer.rotation,
+          startX: layer.x,
+          startY: layer.y
+        };
+        state.isPointerDown = false;
+        state.cornerDrag = null; // 핀치가 핸들 드래그를 이어받음
+        state.lastLocalPos = null;
+      }
+
+      // 모서리 핸들 드래그 시작: 반대쪽 모서리를 고정점으로 비율 유지 크기 조절
+      function startCornerDrag(layer, corner, pt) {
+        const anchor = layerLocalToCanvas(layer, -corner.sx * layer.width / 2, -corner.sy * layer.height / 2);
+        const dx = corner.x - anchor.x, dy = corner.y - anchor.y;
+        const diag = Math.hypot(layer.width, layer.height);
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const ux = dx / len, uy = dy / len;
+        state.cornerDrag = {
+          layerId: layer.id,
+          anchor,
+          ux, uy, // 고정점 -> 잡은 모서리 방향 단위벡터
+          diag,
+          // 핸들 판정 범위 안쪽을 잡아도 첫 이동에서 크기가 점프하지 않게 잡은 위치를 기준점으로 저장
+          grabProj: pt ? (pt.x - anchor.x) * ux + (pt.y - anchor.y) * uy : diag * layer.scale,
+          startScale: layer.scale,
+        };
+      }
+      function applyCornerDrag(pt) {
+        const cd = state.cornerDrag;
+        if (!cd) return;
+        const layer = state.layers.find(l => l.id === cd.layerId);
+        if (!layer) return;
+        const proj = (pt.x - cd.anchor.x) * cd.ux + (pt.y - cd.anchor.y) * cd.uy;
+        const newScale = Math.min(SCALE_MAX, Math.max(SCALE_MIN,
+          cd.startScale + (proj - cd.grabProj) / cd.diag));
+        layer.scale = newScale;
+        // 반대쪽 모서리 고정: 중심은 고정점과 새 모서리의 중간
+        layer.x = cd.anchor.x + (cd.ux * cd.diag * newScale) / 2;
+        layer.y = cd.anchor.y + (cd.uy * cd.diag * newScale) / 2;
+        syncTransformUI();
+        scheduleRender();
+      }
+
+      mainCanvas.addEventListener('pointerdown', e => {
+        try { mainCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+
+        if (pointers.size === 2 && (state.tool === 'move' || state.tool === 'skin' || state.tool === 'extra')) {
+          // 두 번째 손가락: 핀치 시작 (선택 레이어 없으면 먼저 히트 테스트)
+          if (!getSelectedLayer()) {
+            const hit = hitTestLayer(pt.x, pt.y);
+            if (hit) { state.selectedId = hit.id; syncUIWithSelectedLayer(); }
+          }
+          startPinch();
+          return;
+        }
+        if (pointers.size > 1) return;
+        primaryPointerId = e.pointerId;
+        state.isPointerDown = true;
+
+        if (state.tool === 'move' || state.tool === 'skin' || state.tool === 'extra') {
+          // 모서리 핸들이 이동보다 우선 (이동/변형 모드)
+          if (state.tool === 'move') {
+            const selected = getSelectedLayer();
+            const corner = hitTestCornerHandle(selected, pt.x, pt.y);
+            if (corner) {
+              startCornerDrag(selected, corner, pt);
+              renderMainCanvas();
+              return;
+            }
+          }
+          const hit = hitTestLayer(pt.x, pt.y);
+          if (hit) {
+            state.selectedId = hit.id;
+            state.layers = state.layers.filter(l => l.id !== hit.id);
+            state.layers.push(hit);
+            state.dragOffsetX = pt.x - hit.x;
+            state.dragOffsetY = pt.y - hit.y;
+            syncUIWithSelectedLayer();
+            renderMainCanvas();
+          }
+        } else if (state.tool === 'smudge') {
+          // 배경만 있어도, 조각만 있어도 문지르기 가능
+          if (!state.hasBackground && !state.layers.length) {
+            showToast('먼저 배경 사진이나 조각을 추가해주세요.');
+            state.isPointerDown = false;
+            return;
+          }
+          const layer = getSelectedLayer();
+          beginStrokeCapture('smudge', layer);
+          prepareSmudgeComposite();
+          lastCanvasPos = pt;
+          updateCursorOverlay(e.clientX, e.clientY, true);
+        } else if (state.tool === 'eraser') {
+          const layer = getSelectedLayer();
+          if (!layer || layer.type !== 'cutout') {
+            showToast('편집할 조각을 먼저 선택해주세요.');
+            state.isPointerDown = false;
+            return;
+          }
+          beginStrokeCapture('eraser', layer);
+          const local = canvasToLayerLocal(layer, pt.x, pt.y);
+          state.lastLocalPos = local;
+          updateCursorOverlay(e.clientX, e.clientY, true);
+          if (state.eraserSubMode === 'refine') {
+            if (!state.hasBackground) showToast('배경 사진이 있어야 경계 바깥 색을 읽을 수 있어요.');
+            applyRefineAt(layer, local.x, local.y);
+          } else {
+            applyEraserAt(layer, local.x, local.y);
+            noteStrokeLocalPoint(local.x, local.y, (state.eraserSize / layer.scale) * 0.7 + 2);
+          }
+          layer._alphaCache = null;
+          scheduleLayerUpdate(layer, { fast: true });
+        }
+      });
+
+      mainCanvas.addEventListener('pointermove', e => {
+        updateCursorOverlay(e.clientX, e.clientY, true);
+        if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pinch && pointers.size >= 2) {
+          const layer = state.layers.find(l => l.id === pinch.layerId);
+          if (!layer) return;
+          const pts = Array.from(pointers.values());
+          const a = getCanvasPoint(pts[0].x, pts[0].y), b = getCanvasPoint(pts[1].x, pts[1].y);
+          const dist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
+          const angle = Math.atan2(b.y - a.y, b.x - a.x);
+          const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+          layer.scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, pinch.startScale * (dist / pinch.startDist)));
+          let rot = pinch.startRotation + ((angle - pinch.startAngle) * 180) / Math.PI;
+          while (rot > 180) rot -= 360;
+          while (rot < -180) rot += 360;
+          layer.rotation = Math.round(rot * 10) / 10;
+          layer.x = pinch.startX + (mid.x - pinch.startMid.x);
+          layer.y = pinch.startY + (mid.y - pinch.startMid.y);
+          clampLayerCenter(layer);
+          syncTransformUI();
+          scheduleRender();
+          return;
+        }
+
+        // 획/드래그 중에는 시작한 포인터의 이동만 반영 (두 번째 손가락 점프 방지)
+        if (state.isPointerDown && primaryPointerId !== null && e.pointerId !== primaryPointerId) return;
+
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+
+        // 핸들 위 커서 표시 (드래그 중이 아닐 때)
+        if (!state.isPointerDown) {
+          if (state.tool === 'move') {
+            const corner = hitTestCornerHandle(getSelectedLayer(), pt.x, pt.y);
+            mainCanvas.style.cursor = corner
+              ? (corner.sx * corner.sy > 0 ? 'nwse-resize' : 'nesw-resize')
+              : '';
+          } else {
+            mainCanvas.style.cursor = '';
+          }
+          return;
+        }
+
+        if (state.cornerDrag) {
+          applyCornerDrag(pt);
+          return;
+        }
+
+        const layer = getSelectedLayer();
+
+        if (state.tool === 'move' || state.tool === 'skin' || state.tool === 'extra') {
+          if (!layer) return;
+          layer.x = pt.x - state.dragOffsetX;
+          layer.y = pt.y - state.dragOffsetY;
+          clampLayerCenter(layer);
+          scheduleRender(); // 이동 중에는 배경 재샘플 없이 렌더만
+        } else if (state.tool === 'smudge') {
+          const prev = lastCanvasPos || pt;
+          const dist = Math.hypot(pt.x - prev.x, pt.y - prev.y);
+          const stepSize = Math.max(2, state.smudgeSize * 0.12);
+          const steps = Math.max(1, Math.ceil(dist / stepSize));
+          let curX = prev.x, curY = prev.y;
+          for (let sIdx = 1; sIdx <= steps; sIdx++) {
+            const nx = prev.x + ((pt.x - prev.x) * sIdx) / steps;
+            const ny = prev.y + ((pt.y - prev.y) * sIdx) / steps;
+            applySmudgeStep(layer, curX, curY, nx, ny);
+            curX = nx; curY = ny;
+          }
+          lastCanvasPos = pt;
+          if (layer && layer.type === 'cutout') {
+            layer._alphaCache = null;
+            scheduleLayerUpdate(layer, { fast: true }); // 획 중에는 기존 마스크로 미리보기
+          } else {
+            scheduleRender();
+          }
+        } else if (state.tool === 'eraser' && layer && layer.type === 'cutout') {
+          const local = canvasToLayerLocal(layer, pt.x, pt.y);
+          const prev = state.lastLocalPos || local;
+          const dist = Math.hypot(local.x - prev.x, local.y - prev.y);
+          const stepSize = Math.max(2, state.eraserSize * 0.18);
+          const steps = Math.max(1, Math.ceil(dist / stepSize));
+          for (let sIdx = 1; sIdx <= steps; sIdx++) {
+            const nx = prev.x + ((local.x - prev.x) * sIdx) / steps;
+            const ny = prev.y + ((local.y - prev.y) * sIdx) / steps;
+            if (state.eraserSubMode === 'refine') {
+              applyRefineAt(layer, nx, ny);
+            } else {
+              applyEraserAt(layer, nx, ny);
+              noteStrokeLocalPoint(nx, ny, (state.eraserSize / layer.scale) * 0.7 + 2);
+            }
+          }
+          state.lastLocalPos = local;
+          layer._alphaCache = null;
+          scheduleLayerUpdate(layer, { fast: true });
+        }
+      });
+
+      const endPointer = e => {
+        if (e && e.pointerId !== undefined) pointers.delete(e.pointerId);
+        if (pinch) {
+          if (pointers.size < 2) {
+            const layer = state.layers.find(l => l.id === pinch.layerId);
+            pinch = null;
+            if (layer && layer.type === 'cutout' && (layer.autoHarmonize || layer.autoHair)) {
+              layer._bgKey = null;
+              scheduleLayerUpdate(layer);
+            }
+          }
+          return;
+        }
+        if (!state.isPointerDown) return;
+        // 두 번째 손가락을 떼는 것으로 진행 중인 획/드래그가 끝나지 않게 함
+        if (e && primaryPointerId !== null && e.pointerId !== primaryPointerId) return;
+        primaryPointerId = null;
+        state.isPointerDown = false;
+        state.lastLocalPos = null;
+        lastCanvasPos = null;
+        const layer = getSelectedLayer();
+
+        if (state.cornerDrag) {
+          const dragLayer = state.layers.find(l => l.id === state.cornerDrag.layerId);
+          state.cornerDrag = null;
+          if (dragLayer && dragLayer.type === 'cutout' && (dragLayer.autoHarmonize || dragLayer.autoHair)) {
+            dragLayer._bgKey = null;
+            scheduleLayerUpdate(dragLayer);
+          }
+          renderMainCanvas();
+          return;
+        }
+
+        if (state.tool === 'move' || state.tool === 'skin') {
+          if (layer && layer.type === 'cutout' && (layer.autoHarmonize || layer.autoHair)) {
+            layer._bgKey = null; // 위치가 바뀌었으니 링 샘플만 다시
+            scheduleLayerUpdate(layer);
+          }
+        } else if (state.tool === 'eraser' || state.tool === 'smudge') {
+          finishStrokeCapture(); // 한 획 단위 히스토리 저장
+          if (state.tool === 'smudge' && state.hasBackground) {
+            state._bgVersion++;
+            // 문지른 배경 기준으로 모든 조각 배경 샘플 무효화
+            state.layers.forEach(l => { if (l.type === 'cutout') l._bgKey = null; });
+          }
+          if (layer && layer.type === 'cutout') {
+            invalidateLayerMask(layer); // 획 종료 시 마스크 재계산
+            scheduleLayerUpdate(layer);
+          }
+          state.layers.forEach(l => { if (l.type === 'cutout' && l !== layer) scheduleLayerUpdate(l); });
+          renderMainCanvas();
+        }
+      };
+
+      mainCanvas.addEventListener('pointerup', endPointer);
+      mainCanvas.addEventListener('pointercancel', endPointer);
+      mainCanvas.addEventListener('pointerleave', () => cursorEl.classList.add('hidden'));
+    }
+
+    // =========================================================================
+    // 도구 전환 및 UI 동기화
+    // =========================================================================
+    function setTool(toolName) {
+      state.tool = toolName;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tool === toolName) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+
+      document.querySelectorAll('.tool-panel-content').forEach(p => p.classList.add('hidden'));
+      const activePanel = document.getElementById(`panel-${toolName}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      const statusText = document.getElementById('statusText');
+      const quickActions = document.getElementById('quickLayerActions');
+      quickActions.classList.toggle('hidden', toolName !== 'move');
+
+      const labels = {
+        move: '이동/변형 모드 · 드래그 이동, 모서리를 당겨 크기 조절',
+        skin: '피부톤 · 머리카락 자동 보정 · 주변 색감에 맞춰 동화합니다',
+        smudge: '문지르기 모드 · 배경과 경계면을 문질러 섞으세요',
+        eraser: state.eraserSubMode === 'erase' ? '부분 지우개 · 지울 부분을 문지르세요'
+          : (state.eraserSubMode === 'refine' ? '경계 다듬기 · 머리카락 경계를 문질러 가닥을 살리세요' : '부분 복원 · 지운 영역을 다시 되살립니다'),
+        extra: '텍스트 / 이모티콘 스티커 추가'
+      };
+      statusText.textContent = labels[toolName] || '';
+
+      renderMainCanvas();
+    }
+
+    // 크기/회전 슬라이더 + 숫자 입력 동기화 (입력 중인 칸은 덮어쓰지 않음)
+    function syncTransformUI() {
+      const layer = getSelectedLayer();
+      if (!layer) return;
+      const scalePct = layer.scale * 100;
+      document.getElementById('sliderScale').value = Math.min(250, Math.max(10, scalePct));
+      const numScale = document.getElementById('numScale');
+      if (document.activeElement !== numScale) numScale.value = scalePct.toFixed(1);
+      document.getElementById('sliderRotate').value = layer.rotation;
+      const numRotate = document.getElementById('numRotate');
+      if (document.activeElement !== numRotate) numRotate.value = Number(layer.rotation).toFixed(1);
+    }
+    function applyTransformChange() {
+      const layer = getSelectedLayer();
+      if (!layer) return;
+      syncTransformUI();
+      scheduleRender();
+      if (layer.type === 'cutout') { layer._bgKey = null; scheduleLayerUpdate(layer); }
+    }
+    // 숫자 입력 엄격 파싱: "12abc"처럼 문자가 섞이면 무효 (parseFloat 부분 파싱 방지)
+    function parseNumInput(str) {
+      const s = String(str == null ? '' : str).trim();
+      if (!/^-?\d*(\.\d*)?$/.test(s) || !/\d/.test(s)) return NaN;
+      return parseFloat(s);
+    }
+    function onNumScaleInput() {
+      const layer = getSelectedLayer();
+      if (!layer) return;
+      const v = parseNumInput(document.getElementById('numScale').value);
+      if (!isFinite(v) || v < SCALE_MIN * 100) return; // 입력 도중 빈칸/한 자리 숫자는 아직 적용 안 함
+      layer.scale = Math.min(SCALE_MAX, Math.round(v * 10) / 1000); // 0.1% 단위로 반올림해 표시와 일치
+      applyTransformChange();
+    }
+    function onNumScaleCommit() {
+      const input = document.getElementById('numScale');
+      const layer = getSelectedLayer();
+      if (!layer) { // 조각이 없으면 쓰레기값이 남지 않게 슬라이더 값으로 복원
+        input.value = Number(document.getElementById('sliderScale').value).toFixed(1);
+        return;
+      }
+      const v = parseNumInput(input.value);
+      layer.scale = isFinite(v)
+        ? Math.min(SCALE_MAX, Math.max(SCALE_MIN, Math.round(v * 10) / 1000))
+        : layer.scale;
+      input.value = (layer.scale * 100).toFixed(1); // 범위 밖 값은 제한해 표시
+      applyTransformChange();
+    }
+    function onNumRotateInput() {
+      const layer = getSelectedLayer();
+      if (!layer) return;
+      const v = parseNumInput(document.getElementById('numRotate').value);
+      if (!isFinite(v)) return;
+      layer.rotation = Math.min(180, Math.max(-180, Math.round(v * 10) / 10));
+      applyTransformChange();
+    }
+    function onNumRotateCommit() {
+      const input = document.getElementById('numRotate');
+      const layer = getSelectedLayer();
+      if (!layer) {
+        input.value = Number(document.getElementById('sliderRotate').value).toFixed(1);
+        return;
+      }
+      const v = parseNumInput(input.value);
+      layer.rotation = isFinite(v) ? Math.min(180, Math.max(-180, Math.round(v * 10) / 10)) : layer.rotation;
+      input.value = Number(layer.rotation).toFixed(1);
+      applyTransformChange();
+    }
+
+    function syncUIWithSelectedLayer() {
+      const layer = getSelectedLayer();
+      updateUndoRedoButtons();
+      if (!layer) return;
+      syncTransformUI();
+
+      if (layer.type === 'cutout') {
+        document.getElementById('sliderMaster').value = layer.masterStrength == null ? 75 : layer.masterStrength;
+        document.getElementById('valMaster').textContent = `${layer.masterStrength == null ? 75 : layer.masterStrength}%`;
+        document.getElementById('toggleAutoSkin').checked = layer.autoHarmonize;
+        document.getElementById('sliderHarmonize').value = layer.harmonizeStrength;
+        document.getElementById('valHarmonize').textContent = `${layer.harmonizeStrength}%`;
+        document.getElementById('toggleAutoHair').checked = layer.autoHair;
+        document.getElementById('sliderHairHarmonize').value = layer.hairStrength;
+        document.getElementById('valHairHarmonize').textContent = `${layer.hairStrength}%`;
+        document.getElementById('sliderFeather').value = layer.edgeFeather;
+        document.getElementById('valFeather').textContent = `${layer.edgeFeather}%`;
+        document.getElementById('toggleAutoLight').checked = layer.autoLight !== false;
+        document.getElementById('sliderLight').value = layer.lightStrength == null ? 60 : layer.lightStrength;
+        document.getElementById('valLight').textContent = `${layer.lightStrength == null ? 60 : layer.lightStrength}%`;
+        document.getElementById('toggleAutoDetail').checked = layer.autoDetail !== false;
+        document.getElementById('sliderDetail').value = layer.detailStrength == null ? 60 : layer.detailStrength;
+        document.getElementById('valDetail').textContent = `${layer.detailStrength == null ? 60 : layer.detailStrength}%`;
+
+        document.getElementById('sliderBrightness').value = layer.brightness;
+        document.getElementById('valBrightness').textContent = layer.brightness;
+        document.getElementById('sliderContrast').value = layer.contrast;
+        document.getElementById('valContrast').textContent = layer.contrast;
+        document.getElementById('sliderSaturation').value = layer.saturation;
+        document.getElementById('valSaturation').textContent = layer.saturation;
+        document.getElementById('sliderHue').value = layer.hue;
+        document.getElementById('valHue').textContent = layer.hue;
+      }
+    }
+
+    function updateLayerTransform() {
+      const layer = getSelectedLayer();
+      if (!layer) return;
+      layer.scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, Number(document.getElementById('sliderScale').value) / 100));
+      layer.rotation = Math.round(Number(document.getElementById('sliderRotate').value) * 10) / 10;
+      applyTransformChange();
+    }
+
+    function onSkinSettingChange() {
+      const layer = getSelectedLayer();
+      if (!layer || layer.type !== 'cutout') return;
+
+      layer.autoHarmonize = document.getElementById('toggleAutoSkin').checked;
+      layer.harmonizeStrength = Number(document.getElementById('sliderHarmonize').value);
+      layer.autoHair = document.getElementById('toggleAutoHair').checked;
+      layer.hairStrength = Number(document.getElementById('sliderHairHarmonize').value);
+      layer.edgeFeather = Number(document.getElementById('sliderFeather').value);
+      layer.autoLight = document.getElementById('toggleAutoLight').checked;
+      layer.lightStrength = Number(document.getElementById('sliderLight').value);
+      layer.autoDetail = document.getElementById('toggleAutoDetail').checked;
+      layer.detailStrength = Number(document.getElementById('sliderDetail').value);
+      layer.brightness = Number(document.getElementById('sliderBrightness').value);
+      layer.contrast = Number(document.getElementById('sliderContrast').value);
+      layer.saturation = Number(document.getElementById('sliderSaturation').value);
+      layer.hue = Number(document.getElementById('sliderHue').value);
+
+      document.getElementById('valHarmonize').textContent = `${layer.harmonizeStrength}%`;
+      document.getElementById('valHairHarmonize').textContent = `${layer.hairStrength}%`;
+      document.getElementById('valFeather').textContent = `${layer.edgeFeather}%`;
+      document.getElementById('valLight').textContent = `${layer.lightStrength}%`;
+      document.getElementById('valDetail').textContent = `${layer.detailStrength}%`;
+      document.getElementById('valBrightness').textContent = layer.brightness;
+      document.getElementById('valContrast').textContent = layer.contrast;
+      document.getElementById('valSaturation').textContent = layer.saturation;
+      document.getElementById('valHue').textContent = layer.hue;
+
+      scheduleLayerUpdate(layer);
+    }
+
+    function onMasterStrengthChange() {
+      const layer = getSelectedLayer();
+      const val = Number(document.getElementById('sliderMaster').value);
+      document.getElementById('valMaster').textContent = `${val}%`;
+      if (!layer || layer.type !== 'cutout') return;
+      layer.masterStrength = val;
+      scheduleLayerUpdate(layer);
+    }
+
+    function applyAutoConnectPreset() {
+      const layer = getSelectedLayer();
+      if (!layer || layer.type !== 'cutout') {
+        showToast('먼저 조각을 선택해주세요.');
+        return;
+      }
+      if (!state.hasBackground) {
+        showToast('먼저 배경 사진을 열어주세요.');
+        return;
+      }
+      layer.autoHarmonize = true;
+      layer.harmonizeStrength = 75;
+      layer.autoHair = true;
+      layer.hairStrength = 75;
+      layer.masterStrength = 75;
+      layer.edgeFeather = 35;
+      layer.autoLight = true;
+      layer.lightStrength = 60;
+      layer.autoDetail = true;
+      layer.detailStrength = 60;
+      layer.brightness = 0; layer.contrast = 0; layer.saturation = 0; layer.hue = 0;
+      layer._bgKey = null;
+      syncUIWithSelectedLayer();
+      scheduleLayerUpdate(layer);
+      showToast('피부·머리카락·경계를 배경에 맞춰 연결했습니다.');
+    }
+
+    function setupCompareButton() {
+      const btn = document.getElementById('btnCompare');
+      if (!btn) return;
+      const on = e => { e.preventDefault(); state.compareOriginal = true; renderMainCanvas(); };
+      const off = () => { if (state.compareOriginal) { state.compareOriginal = false; renderMainCanvas(); } };
+      btn.addEventListener('pointerdown', on);
+      btn.addEventListener('pointerup', off);
+      btn.addEventListener('pointerleave', off);
+      btn.addEventListener('pointercancel', off);
+      btn.addEventListener('contextmenu', e => e.preventDefault());
+    }
+
+    function updateBrushUI() {
+      state.smudgeSize = Number(document.getElementById('sliderSmudgeSize').value);
+      state.smudgeStrength = Number(document.getElementById('sliderSmudgeStrength').value) / 100;
+      state.eraserSize = Number(document.getElementById('sliderEraserSize').value);
+      state.eraserOpacity = Number(document.getElementById('sliderEraserOpacity').value) / 100;
+
+      document.getElementById('valSmudgeSize').textContent = `${state.smudgeSize}px`;
+      document.getElementById('valSmudgeStrength').textContent = `${Math.round(state.smudgeStrength * 100)}%`;
+      document.getElementById('valEraserSize').textContent = `${state.eraserSize}px`;
+      document.getElementById('valEraserOpacity').textContent = `${Math.round(state.eraserOpacity * 100)}%`;
+    }
+
+    function setEraserSubMode(mode) {
+      state.eraserSubMode = mode;
+      document.getElementById('btnModeErase').className = 'seg-btn' + (mode === 'erase' ? ' active-erase' : '');
+      document.getElementById('btnModeRestore').className = 'seg-btn' + (mode === 'restore' ? ' active-restore' : '');
+      document.getElementById('btnModeRefine').className = 'seg-btn' + (mode === 'refine' ? ' active-refine' : '');
+      document.getElementById('eraserPanelTitle').textContent =
+        mode === 'refine' ? '🪮 경계 다듬기' : '🧼 부분 지우개';
+      document.getElementById('labelEraserSize').textContent = mode === 'refine' ? '브러시 크기' : '지우개 크기';
+      document.getElementById('labelEraserOpacity').textContent = mode === 'refine' ? '다듬기 강도' : '부드러움/강도';
+      setTool('eraser');
+    }
+
+    // 빠른 레이어 액션
+    function flipSelectedLayer() {
+      const layer = getSelectedLayer();
+      if (!layer) return;
+      layer.flipX = !layer.flipX;
+      if (layer.type === 'cutout') { layer._bgKey = null; scheduleLayerUpdate(layer); } // 방향별 배경 샘플 재계산
+      renderMainCanvas();
+    }
+
+    function duplicateSelectedLayer() {
+      const layer = getSelectedLayer();
+      if (!layer) return;
+      if (layer.type === 'cutout') {
+        addCutoutLayer(layer.workCanvas, layer.x + 25, layer.y + 25, layer.scale);
+        const copy = getSelectedLayer();
+        if (copy && copy !== layer) {
+          copy.scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, layer.scale)); // 초기 배치 상한에 걸려 줄어들지 않게 원래 크기 복원
+          copy.rotation = layer.rotation;
+          copy.flipX = layer.flipX;
+          copy.autoHarmonize = layer.autoHarmonize;
+          copy.harmonizeStrength = layer.harmonizeStrength;
+          copy.autoHair = layer.autoHair;
+          copy.hairStrength = layer.hairStrength;
+          copy.masterStrength = layer.masterStrength;
+          copy.edgeFeather = layer.edgeFeather;
+          copy.autoLight = layer.autoLight;
+          copy.lightStrength = layer.lightStrength;
+          copy.autoDetail = layer.autoDetail;
+          copy.detailStrength = layer.detailStrength;
+          copy.brightness = layer.brightness;
+          copy.contrast = layer.contrast;
+          copy.saturation = layer.saturation;
+          copy.hue = layer.hue;
+          syncUIWithSelectedLayer();
+          scheduleLayerUpdate(copy);
+        }
+      } else {
+        const copy = { ...layer, id: 'copy_' + Date.now(), x: layer.x + 25, y: layer.y + 25,
+          originalCanvas: cloneCanvas(layer.originalCanvas),
+          workCanvas: cloneCanvas(layer.workCanvas),
+          displayCanvas: cloneCanvas(layer.displayCanvas),
+          _mask: null, _alphaCache: null, history: [], historyIndex: -1 };
+        state.layers.push(copy);
+        state.selectedId = copy.id;
+        syncUIWithSelectedLayer();
+        renderMainCanvas();
+      }
+      showToast('선택한 조각을 복제했습니다.');
+    }
+
+    function resetSelectedLayerEdits() {
+      const layer = getSelectedLayer();
+      if (!layer || layer.type !== 'cutout') return;
+      const _resetBefore = layer.workCanvas.getContext('2d', { willReadFrequently: true })
+        .getImageData(0, 0, layer.width, layer.height);
+      layer.workCanvas = cloneCanvas(layer.originalCanvas);
+      layer._alphaCache = null;
+      invalidateLayerMask(layer);
+      layer.masterStrength = 75;
+      layer.autoHarmonize = true;
+      layer.harmonizeStrength = 75;
+      layer.autoHair = true;
+      layer.hairStrength = 75;
+      layer.edgeFeather = 35;
+      layer.autoLight = true;
+      layer.lightStrength = 60;
+      layer.autoDetail = true;
+      layer.detailStrength = 60;
+      layer.brightness = 0; layer.contrast = 0; layer.saturation = 0; layer.hue = 0;
+      // 초기화도 한 단계로 되돌릴 수 있게 전체 레이어 패치로 기록
+      pushEditHistory({
+        layerId: layer.id, bgBefore: null, bgAfter: null,
+        layerBefore: cropPatch(_resetBefore, 0, 0, layer.width, layer.height),
+        layerAfter: cropPatch(layer.workCanvas.getContext('2d', { willReadFrequently: true })
+          .getImageData(0, 0, layer.width, layer.height), 0, 0, layer.width, layer.height),
+      });
+      updateLayerDisplay(layer);
+      syncUIWithSelectedLayer();
+      renderMainCanvas();
+      showToast('문지르기·지우개·색감 보정이 초기화되었습니다.');
+    }
+
+    function deleteSelectedLayer() {
+      if (!state.selectedId) return;
+      state.layers = state.layers.filter(l => l.id !== state.selectedId);
+      state.selectedId = state.layers.length ? state.layers[state.layers.length - 1].id : null;
+      syncUIWithSelectedLayer();
+      renderMainCanvas();
+      showToast('선택한 조각을 삭제했습니다.');
+    }
+
+    // =========================================================================
+    // 잘라내기 (Cutout Studio) 로직
+    // =========================================================================
+    function openCutoutModal(fromHome = false) {
+      cutoutStudio.fromHome = fromHome;
+      const modal = document.getElementById('cutoutModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (!cutoutStudio.sourceImg) {
+        // 사진이 없으면 빈 상태: 그리기/완료 비활성 + 불러오기 안내
+        cutoutStudio.canvas.width = 640;
+        cutoutStudio.canvas.height = 760;
+        cutoutStudio.points = [];
+        document.getElementById('btnConfirmCutout').disabled = true;
+      }
+      drawCutoutStudio();
+    }
+
+    function closeCutoutModal() {
+      const modal = document.getElementById('cutoutModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleCutoutSourceUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      loadImageFile(file, img => {
+        const maxDim = 900;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxDim || h > maxDim) {
+          const r = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * r);
+          h = Math.round(h * r);
+        }
+        const temp = document.createElement('canvas');
+        temp.width = w; temp.height = h;
+        temp.getContext('2d').drawImage(img, 0, 0, w, h);
+        loadCutoutSourceCanvas(temp);
+        showToast('자르기용 사진을 불러왔습니다.');
+      });
+      e.target.value = '';
+    }
+
+    function loadCutoutSourceCanvas(srcCanvas) {
+      cutoutStudio.sourceImg = srcCanvas;
+      cutoutStudio.canvas.width = srcCanvas.width;
+      cutoutStudio.canvas.height = srcCanvas.height;
+      cutoutStudio.points = [];
+      cutoutStudio.autoMask = null;
+      cutoutStudio._autoOverlay = null;
+      cutoutStudio._grad = null;
+      cutoutStudio._srcData = null;
+      document.getElementById('btnConfirmCutout').disabled = true;
+      drawCutoutStudio();
+    }
+
+    function clearCutoutPath() {
+      cutoutStudio.points = [];
+      cutoutStudio.autoMask = null;
+      cutoutStudio._autoOverlay = null;
+      document.getElementById('btnConfirmCutout').disabled = true;
+      drawCutoutStudio();
+    }
+
+    function undoCutoutStep() {
+      if (cutoutStudio.autoMask) { // 자동 결과 먼저 되돌리기
+        cutoutStudio.autoMask = null;
+        cutoutStudio._autoOverlay = null;
+        document.getElementById('btnConfirmCutout').disabled = cutoutStudio.points.length < 6;
+        drawCutoutStudio();
+        return;
+      }
+      const pts = cutoutStudio.points;
+      if (!pts.length) return;
+      const remove = Math.max(4, Math.round(pts.length * 0.18));
+      cutoutStudio.points = pts.slice(0, Math.max(0, pts.length - remove));
+      document.getElementById('btnConfirmCutout').disabled = cutoutStudio.points.length < 6;
+      drawCutoutStudio();
+    }
+
+    function setCutoutMode(mode) {
+      cutoutStudio.mode = mode;
+      document.getElementById('btnCutoutDraw').classList.toggle('active', mode === 'draw');
+      document.getElementById('btnCutoutAuto').classList.toggle('active', mode === 'auto');
+      drawCutoutStudio();
+    }
+    function toggleCutoutMagnet() {
+      cutoutStudio.magnet = !cutoutStudio.magnet;
+      const btn = document.getElementById('btnCutoutMagnet');
+      btn.classList.toggle('btn-magnet-on', cutoutStudio.magnet);
+      btn.setAttribute('aria-pressed', cutoutStudio.magnet ? 'true' : 'false');
+      showToast(cutoutStudio.magnet ? '자석 켜짐: 그리는 선이 윤곽에 붙어요.' : '자석 꺼짐: 그린 그대로 잘라요.');
+    }
+
+    function cutoutSourceData() {
+      const src = cutoutStudio.sourceImg;
+      if (!src) return null;
+      if (!cutoutStudio._srcData) {
+        cutoutStudio._srcData = src.getContext('2d', { willReadFrequently: true })
+          .getImageData(0, 0, src.width, src.height);
+      }
+      return cutoutStudio._srcData;
+    }
+
+    // 자석용 그래디언트(Sobel 크기) 캐시
+    function cutoutGradient() {
+      const src = cutoutStudio.sourceImg;
+      if (!src) return null;
+      if (cutoutStudio._grad) return cutoutStudio._grad;
+      const w = src.width, h = src.height;
+      const data = cutoutSourceData().data;
+      const gray = new Float32Array(w * h);
+      for (let p = 0; p < w * h; p++) {
+        gray[p] = 0.299 * data[p * 4] + 0.587 * data[p * 4 + 1] + 0.114 * data[p * 4 + 2];
+      }
+      const grad = new Float32Array(w * h);
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        const p = y * w + x;
+        const gx = (gray[p - w + 1] + 2 * gray[p + 1] + gray[p + w + 1])
+                 - (gray[p - w - 1] + 2 * gray[p - 1] + gray[p + w - 1]);
+        const gy = (gray[p + w - 1] + 2 * gray[p + w] + gray[p + w + 1])
+                 - (gray[p - w - 1] + 2 * gray[p - w] + gray[p - w + 1]);
+        grad[p] = Math.hypot(gx, gy) / 4;
+      }
+      cutoutStudio._grad = grad;
+      return grad;
+    }
+
+    // 자석 스냅: 반경 안에서 가장 강한 윤곽으로 점을 끌어당김
+    function snapCutoutPoint(pt) {
+      if (!cutoutStudio.magnet || !cutoutStudio.sourceImg) return pt;
+      const src = cutoutStudio.sourceImg;
+      const grad = cutoutGradient();
+      const R = 16;
+      const cx = Math.round(pt.x), cy = Math.round(pt.y);
+      let best = 0, bx = cx, by = cy;
+      for (let y = Math.max(1, cy - R); y <= Math.min(src.height - 2, cy + R); y++) {
+        for (let x = Math.max(1, cx - R); x <= Math.min(src.width - 2, cx + R); x++) {
+          const d = Math.hypot(x - cx, y - cy);
+          if (d > R) continue;
+          const score = grad[y * src.width + x] * (1 - d / (R * 1.6));
+          if (score > best) { best = score; bx = x; by = y; }
+        }
+      }
+      if (best < 26) return pt; // 약한 경계에는 붙지 않음
+      return { x: bx, y: by };
+    }
+
+    // 자동 탭 분리: 탭 지점=전경 씨앗, 테두리=배경 씨앗, 색 모델 + 경계 매끄러움(ICM) 반복
+    function autoSegmentCutout(tapX, tapY) {
+      const src = cutoutStudio.sourceImg;
+      if (!src) return null;
+      const W = src.width, H = src.height;
+      const scale = Math.min(1, 460 / Math.max(W, H));
+      const w = Math.max(8, Math.round(W * scale)), h = Math.max(8, Math.round(H * scale));
+      const data = cutoutSourceData().data;
+      const col = new Float32Array(w * h * 3);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const sx = Math.min(W - 1, Math.floor(x / scale)), sy = Math.min(H - 1, Math.floor(y / scale));
+        const si = (sy * W + sx) * 4, di = (y * w + x) * 3;
+        col[di] = data[si]; col[di + 1] = data[si + 1]; col[di + 2] = data[si + 2];
+      }
+      const tx = clampNum(Math.round(tapX * scale), 0, w - 1);
+      const ty = clampNum(Math.round(tapY * scale), 0, h - 1);
+      const seedR = Math.max(5, Math.round(Math.min(w, h) * 0.045));
+      const label = new Uint8Array(w * h);       // 1=전경
+      const fixed = new Int8Array(w * h).fill(-1); // 1 전경 고정, 0 배경 고정
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        if (Math.hypot(x - tx, y - ty) <= seedR) { fixed[p] = 1; label[p] = 1; }
+        else if (x < 3 || y < 3 || x >= w - 3 || y >= h - 3) { fixed[p] = 0; label[p] = 0; }
+      }
+      const buildModel = want => {
+        const mean = [0, 0, 0]; let n = 0;
+        for (let p = 0; p < w * h; p++) if (label[p] === want) {
+          mean[0] += col[p * 3]; mean[1] += col[p * 3 + 1]; mean[2] += col[p * 3 + 2]; n++;
+        }
+        if (!n) return { mean: [128, 128, 128], sd: [40, 40, 40] };
+        mean[0] /= n; mean[1] /= n; mean[2] /= n;
+        const varr = [0, 0, 0];
+        for (let p = 0; p < w * h; p++) if (label[p] === want) {
+          varr[0] += (col[p * 3] - mean[0]) ** 2;
+          varr[1] += (col[p * 3 + 1] - mean[1]) ** 2;
+          varr[2] += (col[p * 3 + 2] - mean[2]) ** 2;
+        }
+        return { mean, sd: varr.map(v => Math.max(13, Math.sqrt(v / n))) };
+      };
+      const dataCost = (m, p) => {
+        let c = 0;
+        for (let k = 0; k < 3; k++) {
+          const d = (col[p * 3 + k] - m.mean[k]) / m.sd[k];
+          c += 0.5 * d * d + Math.log(m.sd[k]);
+        }
+        return c;
+      };
+      const LAMBDA = 5.5; // 경계 매끄러움 가중치
+      for (let iter = 0; iter < 4; iter++) {
+        const fgM = buildModel(1), bgM = buildModel(0);
+        for (let p = 0; p < w * h; p++) {
+          if (fixed[p] >= 0) continue;
+          label[p] = dataCost(fgM, p) <= dataCost(bgM, p) ? 1 : 0;
+        }
+        // ICM: 이웃과 다르면 벌점, 에너지가 줄어드는 방향으로만 뒤집기
+        for (let pass = 0; pass < 3; pass++) {
+          let changed = 0;
+          for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+            const p = y * w + x;
+            if (fixed[p] >= 0) continue;
+            const cur = label[p];
+            const disagree = (label[p - 1] !== cur) + (label[p + 1] !== cur)
+                           + (label[p - w] !== cur) + (label[p + w] !== cur);
+            const eCur = (cur ? dataCost(fgM, p) : dataCost(bgM, p)) + LAMBDA * disagree;
+            const eFlip = (cur ? dataCost(bgM, p) : dataCost(fgM, p)) + LAMBDA * (4 - disagree);
+            if (eFlip < eCur - 0.01) { label[p] = 1 - cur; changed++; }
+          }
+          if (!changed) break;
+        }
+      }
+      // 탭과 연결된 전경 덩어리만 남기기
+      const keep = new Uint8Array(w * h);
+      const stack = [ty * w + tx];
+      keep[ty * w + tx] = 1;
+      while (stack.length) {
+        const p = stack.pop();
+        const x = p % w, y = (p / w) | 0;
+        const nb = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
+        for (const q of nb) if (q >= 0 && !keep[q] && label[q] === 1) { keep[q] = 1; stack.push(q); }
+      }
+      // 구멍 메우기: 테두리에서 닿지 않는 배경은 전경으로
+      const bgReach = new Uint8Array(w * h);
+      const queue = [];
+      for (let x = 0; x < w; x++) { queue.push(x, (h - 1) * w + x); }
+      for (let y = 0; y < h; y++) { queue.push(y * w, y * w + w - 1); }
+      queue.forEach(p => { if (!keep[p]) bgReach[p] = 1; });
+      while (queue.length) {
+        const p = queue.pop();
+        const x = p % w, y = (p / w) | 0;
+        const nb = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
+        for (const q of nb) if (q >= 0 && !bgReach[q] && !keep[q]) { bgReach[q] = 1; queue.push(q); }
+      }
+      for (let p = 0; p < w * h; p++) if (!keep[p] && !bgReach[p]) keep[p] = 1;
+      // 원본 해상도로 확대 + 경계 부드럽게
+      let mask = new Float32Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const sx = Math.min(w - 1, Math.floor(x * scale)), sy = Math.min(h - 1, Math.floor(y * scale));
+        mask[y * W + x] = keep[sy * w + sx] ? 255 : 0;
+      }
+      for (let pass = 0; pass < 2; pass++) {
+        const next = new Float32Array(W * H);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          let sum = 0, cnt = 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+            sum += mask[ny * W + nx]; cnt++;
+          }
+          next[y * W + x] = sum / cnt;
+        }
+        mask = next;
+      }
+      const out = new Uint8Array(W * H);
+      for (let p = 0; p < W * H; p++) out[p] = Math.round(clampNum(mask[p], 0, 255));
+      return out;
+    }
+
+    function runAutoCutout(pt) {
+      const mask = autoSegmentCutout(pt.x, pt.y);
+      if (!mask) return;
+      let area = 0;
+      for (let p = 0; p < mask.length; p++) if (mask[p] > 127) area++;
+      if (area < 80) {
+        showToast('영역을 찾지 못했어요. 대상 가운데를 탭하거나 그리기 모드를 써주세요.');
+        return;
+      }
+      cutoutStudio.autoMask = mask;
+      cutoutStudio.points = [];
+      cutoutStudio._autoOverlay = null;
+      document.getElementById('btnConfirmCutout').disabled = false;
+      drawCutoutStudio();
+      showToast('자동으로 영역을 잡았어요. 마음에 안 들면 다시 탭하거나 그리기 모드로 고쳐주세요.');
+    }
+
+    function updateCutoutLoupe(clientX, clientY, visible) {
+      const loupe = document.getElementById('cutoutLoupe');
+      if (!loupe) return;
+      if (!visible || !cutoutStudio.sourceImg) { loupe.classList.add('hidden'); return; }
+      const c = cutoutStudio.canvas;
+      const rect = c.getBoundingClientRect();
+      const srcX = ((clientX - rect.left) / rect.width) * c.width;
+      const srcY = ((clientY - rect.top) / rect.height) * c.height;
+      const zoomHalf = Math.max(28, c.width * 0.09);
+      const lctx = loupe.getContext('2d');
+      lctx.clearRect(0, 0, loupe.width, loupe.height);
+      lctx.imageSmoothingEnabled = true;
+      lctx.drawImage(cutoutStudio.sourceImg, srcX - zoomHalf, srcY - zoomHalf, zoomHalf * 2, zoomHalf * 2, 0, 0, loupe.width, loupe.height);
+      // 그린 경로도 확대경에 표시
+      if (cutoutStudio.points.length > 1) {
+        const scale = loupe.width / (zoomHalf * 2);
+        lctx.beginPath();
+        cutoutStudio.points.forEach((p, idx) => {
+          const lx = (p.x - (srcX - zoomHalf)) * scale;
+          const ly = (p.y - (srcY - zoomHalf)) * scale;
+          if (idx === 0) lctx.moveTo(lx, ly); else lctx.lineTo(lx, ly);
+        });
+        lctx.strokeStyle = '#38bdf8';
+        lctx.lineWidth = 3;
+        lctx.stroke();
+      }
+      loupe.style.left = `${clientX}px`;
+      loupe.style.top = `${clientY}px`;
+      loupe.classList.remove('hidden');
+    }
+
+    function drawCutoutStudio() {
+      const { canvas, ctx, sourceImg, points } = cutoutStudio;
+      const emptyHint = document.getElementById('cutoutEmptyHint');
+      if (emptyHint) emptyHint.classList.toggle('hidden', !!sourceImg);
+      const hintText = document.getElementById('cutoutHintText');
+      if (hintText) hintText.innerHTML = !sourceImg
+        ? '먼저 <b style="color:#38bdf8;">갤러리/파일 불러오기</b>로 사진을 불러와주세요'
+        : (cutoutStudio.mode === 'auto'
+          ? '자를 대상을 <b style="color:#38bdf8;">한 번 탭</b>하면 영역을 자동으로 잡아요'
+          : '사진 위에서 자를 영역을 <b style="color:#38bdf8;">한 번에 둥글게</b> 그려주세요' + (cutoutStudio.magnet ? ' (🧲 윤곽에 붙어요)' : ''));
+      if (!sourceImg) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(sourceImg, 0, 0);
+
+      // 자동 탭 결과 오버레이 (잡힌 영역을 하늘색으로 표시)
+      if (cutoutStudio.autoMask) {
+        if (!cutoutStudio._autoOverlay) {
+          const ov = document.createElement('canvas');
+          ov.width = sourceImg.width; ov.height = sourceImg.height;
+          const octx = ov.getContext('2d');
+          const img = octx.createImageData(ov.width, ov.height);
+          for (let p = 0; p < cutoutStudio.autoMask.length; p++) {
+            img.data[p * 4] = 56; img.data[p * 4 + 1] = 189; img.data[p * 4 + 2] = 248;
+            img.data[p * 4 + 3] = Math.round(cutoutStudio.autoMask[p] * 0.45);
+          }
+          octx.putImageData(img, 0, 0);
+          cutoutStudio._autoOverlay = ov;
+        }
+        ctx.drawImage(cutoutStudio._autoOverlay, 0, 0);
+      }
+
+      if (points.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(points[i].x, points[i].y);
+        }
+        if (!cutoutStudio.isDrawing) ctx.closePath();
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = Math.max(3, canvas.width / 140);
+        ctx.setLineDash([8, 6]);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function setupCutoutStudioEvents() {
+      const c = cutoutStudio.canvas;
+      const getPt = (e) => {
+        const rect = c.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * c.width,
+          y: ((e.clientY - rect.top) / rect.height) * c.height
+        };
+      };
+
+      c.addEventListener('pointerdown', e => {
+        if (!cutoutStudio.sourceImg) return;
+        c.setPointerCapture(e.pointerId);
+        if (cutoutStudio.mode === 'auto') {
+          runAutoCutout(getPt(e));
+          return;
+        }
+        cutoutStudio.isDrawing = true;
+        cutoutStudio.autoMask = null; // 직접 그리면 자동 결과는 대체됨
+        cutoutStudio._autoOverlay = null;
+        cutoutStudio.points = [snapCutoutPoint(getPt(e))];
+        document.getElementById('btnConfirmCutout').disabled = true;
+        drawCutoutStudio();
+        updateCutoutLoupe(e.clientX, e.clientY, true);
+      });
+
+      c.addEventListener('pointermove', e => {
+        if (!cutoutStudio.isDrawing) return;
+        const pt = snapCutoutPoint(getPt(e));
+        const last = cutoutStudio.points[cutoutStudio.points.length - 1];
+        if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > 4) {
+          cutoutStudio.points.push(pt);
+          drawCutoutStudio();
+        }
+        updateCutoutLoupe(e.clientX, e.clientY, true);
+      });
+
+      const finishDraw = () => {
+        updateCutoutLoupe(0, 0, false);
+        if (!cutoutStudio.isDrawing) return;
+        cutoutStudio.isDrawing = false;
+        if (cutoutStudio.points.length >= 6) {
+          document.getElementById('btnConfirmCutout').disabled = false;
+        }
+        drawCutoutStudio();
+      };
+
+      c.addEventListener('pointerup', finishDraw);
+      c.addEventListener('pointercancel', finishDraw);
+    }
+
+    function confirmCutout() {
+      const { sourceImg, points } = cutoutStudio;
+      if (!sourceImg) return;
+      // 자동 탭 결과로 확정
+      if (cutoutStudio.autoMask && points.length < 5) {
+        const mask = cutoutStudio.autoMask;
+        const W = sourceImg.width, H = sourceImg.height;
+        let minX = W, minY = H, maxX = -1, maxY = -1;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          if (mask[y * W + x] > 24) {
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          }
+        }
+        if (maxX < 0) return;
+        const pad = 6;
+        minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+        maxX = Math.min(W - 1, maxX + pad); maxY = Math.min(H - 1, maxY + pad);
+        const w = maxX - minX + 1, h = maxY - minY + 1;
+        const cutCanvas = document.createElement('canvas');
+        cutCanvas.width = w; cutCanvas.height = h;
+        const ctx = cutCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(sourceImg, minX, minY, w, h, 0, 0, w, h);
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = w; maskCanvas.height = h;
+        const mctx = maskCanvas.getContext('2d');
+        const mimg = mctx.createImageData(w, h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          mimg.data[(y * w + x) * 4 + 3] = mask[(minY + y) * W + (minX + x)];
+        }
+        mctx.putImageData(mimg, 0, 0);
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.drawImage(maskCanvas, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        saveCutoutToGallery(cutCanvas, false);
+        addCutoutLayer(cutCanvas, mainCanvas.width / 2, mainCanvas.height / 2, 1);
+        closeCutoutModal();
+        document.getElementById('homeScreen').classList.add('hidden');
+        setTool('skin');
+        showToast('자동으로 잡은 영역을 잘라냈어요!');
+        return;
+      }
+      if (points.length < 5) return;
+
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      points.forEach(p => {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+      });
+
+      const pad = 12;
+      minX = Math.max(0, Math.floor(minX - pad));
+      minY = Math.max(0, Math.floor(minY - pad));
+      maxX = Math.min(sourceImg.width, Math.ceil(maxX + pad));
+      maxY = Math.min(sourceImg.height, Math.ceil(maxY + pad));
+
+      const w = Math.max(10, maxX - minX);
+      const h = Math.max(10, maxY - minY);
+
+      const cutCanvas = document.createElement('canvas');
+      cutCanvas.width = w;
+      cutCanvas.height = h;
+      const ctx = cutCanvas.getContext('2d', { willReadFrequently: true });
+
+      // 경로 스무딩 (Chaikin 2회): 손떨림 각진 경계 완화
+      let smoothPts = points;
+      for (let iter = 0; iter < 2; iter++) {
+        const next = [];
+        for (let i = 0; i < smoothPts.length; i++) {
+          const a = smoothPts[i], b = smoothPts[(i + 1) % smoothPts.length];
+          next.push({ x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25 });
+          next.push({ x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75 });
+        }
+        smoothPts = next;
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(smoothPts[0].x - minX, smoothPts[0].y - minY);
+      for (let i = 1; i < smoothPts.length; i++) {
+        ctx.lineTo(smoothPts[i].x - minX, smoothPts[i].y - minY);
+      }
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(sourceImg, -minX, -minY);
+      ctx.restore();
+
+      saveCutoutToGallery(cutCanvas, false);
+      addCutoutLayer(cutCanvas, mainCanvas.width / 2, mainCanvas.height / 2, 1);
+
+      closeCutoutModal();
+      document.getElementById('homeScreen').classList.add('hidden');
+      setTool('skin');
+      showToast('잘라낸 조각에 피부톤 자동 보정이 적용되었습니다!');
+    }
+
+    // =========================================================================
+    // 최종 이미지 저장 (PNG 다운로드)
+    // =========================================================================
+    function exportCompositeImage(format) {
+      if (!state.hasBackground && !state.layers.length) {
+        showToast('먼저 배경 사진이나 조각을 추가해주세요.');
+        return;
+      }
+      flushPendingUpdates();
+      renderMainCanvas(true);
+      try {
+        const isJpg = format === 'jpg';
+        let outCanvas = mainCanvas;
+        if (isJpg) {
+          outCanvas = document.createElement('canvas');
+          outCanvas.width = mainCanvas.width;
+          outCanvas.height = mainCanvas.height;
+          const octx = outCanvas.getContext('2d');
+          octx.fillStyle = '#ffffff';
+          octx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+          octx.drawImage(mainCanvas, 0, 0);
+        }
+        const link = document.createElement('a');
+        link.download = `editer_${Date.now()}.${isJpg ? 'jpg' : 'png'}`;
+        link.href = isJpg ? outCanvas.toDataURL('image/jpeg', 0.92) : outCanvas.toDataURL('image/png');
+        link.click();
+        showToast(isJpg ? 'JPG 이미지가 저장되었습니다!' : '합성 이미지가 저장되었습니다!');
+      } catch (err) {
+        showToast('저장 중 오류가 발생했습니다.');
+      }
+      renderMainCanvas(false);
+    }
+
+    // 검증/디버그용 내부 상태 노출 (오프라인 동작에는 영향 없음)
+    window.__changeEditor = { state, perfStats, updateLayerDisplay, scheduleLayerUpdate, flushPendingUpdates, addCutoutLayer, setBackgroundCanvas, exportCompositeImage, applyAutoConnectPreset, layerCorners, hitTestCornerHandle, undoLayerEdit, redoLayerEdit, renderMainCanvas,
+      cutoutStudio, applyRefineAt, setEraserSubMode, setCutoutMode, toggleCutoutMagnet, snapCutoutPoint, autoSegmentCutout, runAutoCutout, loadCutoutSourceCanvas, confirmCutout, setTool, getSelectedLayer };
+
+    // 앱 시작
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
