@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Editer v11</title>
+  <title>Editer v12</title>
   <style>
     /* =====================================================================
        100% 오프라인 내장 CSS (외부 CDN 및 폰트 의존성 없음)
@@ -750,7 +750,7 @@
       background: #1987e6;
       color: #ffffff;
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(7, 1fr);
       height: 56px;
       flex-shrink: 0;
       z-index: 20;
@@ -762,11 +762,16 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      font-size: 10px;
+      gap: 2px;
+      font-size: 9px;
       font-weight: 600;
+      letter-spacing: -0.3px;
+      white-space: nowrap;
+      padding: 0 1px;
+      min-width: 0;
       transition: background 0.15s;
     }
+    .bottom-nav .icon-md { width: 18px; height: 18px; }
     .nav-btn:hover { background: rgba(255, 255, 255, 0.1); }
     .nav-btn.active { background: #1268b8; }
 
@@ -922,14 +927,6 @@
       display: flex; align-items: center; justify-content: center; color: #4285f4;
     }
     .gate-search-btn:active { background: #f1f3f4; }
-    .gate-shake { animation: gate-shake 0.4s ease; }
-    @keyframes gate-shake {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-9px); }
-      40% { transform: translateX(8px); }
-      60% { transform: translateX(-6px); }
-      80% { transform: translateX(4px); }
-    }
     .empty-hint {
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
       text-align: center; pointer-events: none; z-index: 5;
@@ -971,7 +968,7 @@
       <button onclick="showHelpModal()" class="help-circle-btn" title="도움말">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </button>
-      <span class="offline-pill">100% OFFLINE · v11</span>
+      <span class="offline-pill">100% OFFLINE · v12</span>
     </div>
 
     <div class="home-hero">
@@ -988,7 +985,7 @@
           </svg>
         </div>
       </div>
-      <h1 class="home-title">Editer<span class="version-pill">v11</span></h1>
+      <h1 class="home-title">Editer<span class="version-pill">v12</span></h1>
       <p class="home-sub">잘라내고, 배경사진을 열고, 자연스럽게 연결하세요</p>
     </div>
 
@@ -1031,7 +1028,7 @@
       <button onclick="goHome()" class="header-icon-btn" title="홈으로">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <span class="header-title">Editer<span class="version-pill">v11</span></span>
+      <span class="header-title">Editer<span class="version-pill">v12</span></span>
     </div>
 
     <div class="header-right">
@@ -1262,7 +1259,44 @@
       </div>
     </div>
 
-    <!-- 패널 5: 스티커 / 텍스트 추가 -->
+    <!-- 패널 5: 덮기 (피부색 자연 덮기) -->
+    <div id="panel-cover" class="tool-panel-content hidden">
+      <div class="panel-header">
+        <span class="panel-title">🩹 덮기 (피부색 자연 덮기)</span>
+        <span class="panel-hint" id="coverSampleInfo">피부 위를 톡 터치해 색을 잡으세요</span>
+      </div>
+      <div class="slider-grid">
+        <div class="slider-row">
+          <span class="slider-label w-label-md">브러시 크기</span>
+          <input id="sliderCoverSize" type="range" min="10" max="100" value="38" oninput="updateBrushUI()" />
+          <span id="valCoverSize" class="slider-val">38px</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label w-label-md">덮기 강도</span>
+          <input id="sliderCoverStrength" type="range" min="20" max="100" value="85" oninput="updateBrushUI()" />
+          <span id="valCoverStrength" class="slider-val">85%</span>
+        </div>
+      </div>
+      <div class="panel-hint">피부를 먼저 터치한 뒤 옷 방향으로 선을 그으면 잡은 피부색과 질감으로 덮어요. 다시 잡으려면 피부 위를 톡 터치하세요.</div>
+    </div>
+
+    <!-- 패널 6: 매직 (매직 이레이저) -->
+    <div id="panel-magic" class="tool-panel-content hidden">
+      <div class="panel-header">
+        <span class="panel-title">🪄 매직 (매직 이레이저)</span>
+        <span class="panel-hint">지울 대상을 문지르고 떼세요</span>
+      </div>
+      <div class="slider-grid">
+        <div class="slider-row">
+          <span class="slider-label w-label-md">브러시 크기</span>
+          <input id="sliderMagicSize" type="range" min="10" max="110" value="40" oninput="updateBrushUI()" />
+          <span id="valMagicSize" class="slider-val">40px</span>
+        </div>
+      </div>
+      <div class="panel-hint">문지른 영역을 주변 색과 질감으로 채워 지워요. 대상보다 조금 넓게 문지르면 더 자연스러워요.</div>
+    </div>
+
+    <!-- 패널 7: 스티커 / 텍스트 추가 -->
     <div id="panel-extra" class="tool-panel-content hidden">
       <div class="panel-header">
         <span class="panel-title">✨ 스티커 & 텍스트 추가</span>
@@ -1302,6 +1336,14 @@
     <button onclick="setTool('eraser')" data-tool="eraser" class="nav-btn">
       <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L11.4 20"/></svg>
       <span>부분 지우개</span>
+    </button>
+    <button onclick="setTool('cover')" data-tool="cover" class="nav-btn">
+      <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3c2.5 3.2 5 6.1 5 9.2A5 5 0 0 1 7 12.2C7 9.1 9.5 6.2 12 3z"/></svg>
+      <span>덮기</span>
+    </button>
+    <button onclick="setTool('magic')" data-tool="magic" class="nav-btn">
+      <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 19L15 9"/><path d="M15 4l.7 1.8L17.5 6.5l-1.8.7L15 9l-.7-1.8L12.5 6.5l1.8-.7L15 4z"/><path d="M19 11l.5 1.2 1.2.5-1.2.5L19 14.4l-.5-1.2-1.2-.5 1.2-.5L19 11z"/></svg>
+      <span>매직</span>
     </button>
     <button onclick="setTool('extra')" data-tool="extra" class="nav-btn">
       <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
@@ -1354,6 +1396,8 @@
         <li><b>7. 경계 다듬기:</b> [부분 지우개] 탭의 [경계 다듬기]로 머리카락 경계를 문지르면 가닥은 살리고 배경이 묻은 테두리는 걷어냅니다. 크기와 강도는 아래 슬라이더로 조절해요.</li>
         <li><b>8. 자석 · 자동 탭 잘라내기:</b> 잘라내기 화면의 [🧲 자석](기본 켜짐)은 그리는 선을 윤곽에 붙여주고, [자동 탭]은 대상을 한 번 탭하면 영역을 자동으로 잡아요. 결과가 마음에 안 들면 [그리기]로 다시 그리면 됩니다.</li>
         <li><b>배경 핀치 줌:</b> 조각 밖 배경에서 두 손가락을 벌리거나 오므리면 배경사진만 확대·축소되고, 두 손가락을 함께 움직이면 배경 위치가 이동해요. 배경을 두 번 톡톡 누르면 원래 맞춤으로 돌아갑니다. 조각 위에서 시작한 핀치는 조각 크기·회전 조절이에요.</li>
+        <li><b>10. 덮기:</b> [덮기]에서 피부 위를 먼저 톡 터치하면 그 지점의 피부색과 미세 질감을 잡아요. 이어서 옷 방향으로 선을 그으면 잡은 피부색으로 자연스럽게 덮입니다. 색을 다시 잡으려면 피부 위를 톡 터치하세요. 크기와 강도는 아래 슬라이더로 조절해요.</li>
+        <li><b>11. 매직:</b> [매직]으로 지우고 싶은 대상 위를 문지르고 떼면, 문지른 영역을 주변 색과 질감으로 채워 지워요. 대상보다 조금 넓게 문지르면 더 자연스럽고, 실행취소로 되돌릴 수 있어요.</li>
         <li><b>9. 빛 · 선명도 맞추기:</b> [자연스럽게 연결]에 배경 빛 방향과 선명도·노이즈 매칭이 함께 들어갑니다(기본 켜짐). [피부 보정]의 고급 설정에서 강도를 줄이거나 끌 수 있어요.</li>
       </ul>
       <button onclick="document.getElementById('helpModal').classList.add('hidden')" class="help-close-btn">확인</button>
@@ -1380,7 +1424,7 @@
       layers: [],             // 합성된 레이어 목록 (cutout / sticker)
       selectedId: null,       // 현재 선택된 레이어 ID
       savedCutouts: [],       // 상단 갤러리에 저장된 컷아웃들 { id, thumbUrl, canvas }
-      tool: 'move',           // 'move' | 'skin' | 'smudge' | 'eraser' | 'extra'
+      tool: 'move',           // 'move' | 'skin' | 'smudge' | 'eraser' | 'cover' | 'magic' | 'extra'
       eraserSubMode: 'erase', // 'erase' | 'restore' | 'refine'
       _bgVersion: 0,
       bgScale: 1, bgX: 0, bgY: 0, // 배경 변형: 캔버스좌표 = 배경좌표*bgScale + (bgX,bgY)
@@ -1392,6 +1436,12 @@
       smudgeStrength: 0.60,
       eraserSize: 24,
       eraserOpacity: 0.70,
+      coverSize: 38,
+      coverStrength: 0.85,
+      magicSize: 40,
+      coverSample: null,      // 덮기 샘플 {x,y,mean,sd,patch,patchMean}
+      _coverStampCount: 0,
+      _magicPoints: null,     // 매직 획 미리보기 점들
 
       // 포인터 상호작용 상태
       isPointerDown: false,
@@ -1510,9 +1560,6 @@
           input.blur();
           setTimeout(() => screen.remove(), 320);
         } else {
-          box.classList.remove('gate-shake');
-          void box.offsetWidth; // 애니메이션 재시작
-          box.classList.add('gate-shake');
           input.value = '';
           input.focus();
         }
@@ -1589,6 +1636,9 @@
       state.editHistory = [];
       state.editHistoryIndex = -1;
       state._stroke = null;
+      state.coverSample = null;
+      state._magicPoints = null;
+      updateCoverSampleInfo();
       updateUndoRedoButtons();
       fitCanvasDisplay();
       // 배경이 바뀌면 배경 샘플만 무효화하고 rAF로 묶어 재계산
@@ -2766,6 +2816,37 @@
           }
         }
       }
+      // 덮기 샘플 지점 표시 (내보내기 제외)
+      if (!hideOverlay && state.tool === 'cover' && state.coverSample) {
+        const ds = Math.max(0.05, canvasDisplayScale());
+        const sm = state.coverSample;
+        mainCtx.save();
+        mainCtx.beginPath();
+        mainCtx.arc(sm.x, sm.y, 11 / ds, 0, Math.PI * 2);
+        mainCtx.fillStyle = `rgb(${sm.mean[0]|0},${sm.mean[1]|0},${sm.mean[2]|0})`;
+        mainCtx.fill();
+        mainCtx.lineWidth = 2.5 / ds;
+        mainCtx.strokeStyle = '#ffffff';
+        mainCtx.stroke();
+        mainCtx.beginPath();
+        mainCtx.arc(sm.x, sm.y, 16 / ds, 0, Math.PI * 2);
+        mainCtx.lineWidth = 1.6 / ds;
+        mainCtx.strokeStyle = 'rgba(244, 114, 182, 0.95)';
+        mainCtx.stroke();
+        mainCtx.restore();
+      }
+      // 매직 획 미리보기 (떼면 적용, 내보내기 제외)
+      if (!hideOverlay && state.tool === 'magic' && state._magicPoints && state._magicPoints.length) {
+        const radius = Math.max(5, state.magicSize * 0.72);
+        mainCtx.save();
+        mainCtx.fillStyle = 'rgba(192, 132, 252, 0.45)';
+        state._magicPoints.forEach(pt => {
+          mainCtx.beginPath();
+          mainCtx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+          mainCtx.fill();
+        });
+        mainCtx.restore();
+      }
     }
 
     // =========================================================================
@@ -3180,6 +3261,320 @@
       noteStrokeCanvasPoint(toX, toY, radius + 2);
     }
 
+
+    // =========================================================================
+    // 덮기 (피부색 자연 덮기): 터치 지점 피부색+미세 질감 샘플 -> 획 따라 칠하기
+    // =========================================================================
+    function updateCoverSampleInfo() {
+      const el = document.getElementById('coverSampleInfo');
+      if (!el) return;
+      el.textContent = state.coverSample
+        ? '피부색을 잡았어요 · 옷 방향으로 선을 그으세요'
+        : '피부 위를 톡 터치해 색을 잡으세요';
+    }
+    function medianOf(arr) {
+      const a = Array.from(arr).sort((x, y) => x - y);
+      return a.length ? a[Math.floor(a.length / 2)] : 0;
+    }
+    function sampleCoverAt(cx, cy) {
+      const composite = prepareSmudgeComposite();
+      const W = composite.width, H = composite.height;
+      const rad = Math.max(14, Math.min(42, state.coverSize * 0.55));
+      const x0 = Math.max(0, Math.floor(cx - rad)), x1 = Math.min(W - 1, Math.ceil(cx + rad));
+      const y0 = Math.max(0, Math.floor(cy - rad)), y1 = Math.min(H - 1, Math.ceil(cy + rad));
+      if (x1 < x0 || y1 < y0) return false;
+      const data = composite.getContext('2d', { willReadFrequently: true })
+        .getImageData(x0, y0, x1 - x0 + 1, y1 - y0 + 1).data;
+      const rw = x1 - x0 + 1;
+      const rs = [], gs = [], bs = [], lums = [];
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (Math.hypot(x - cx, y - cy) > rad) continue;
+        const i = ((y - y0) * rw + (x - x0)) * 4;
+        if (data[i + 3] < 200) continue;
+        rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]);
+        lums.push(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+      }
+      if (rs.length < 20) return false;
+      const mean = [medianOf(rs), medianOf(gs), medianOf(bs)];
+      const lumMean = lums.reduce((a, b) => a + b, 0) / lums.length;
+      const sd = Math.sqrt(lums.reduce((a, b) => a + (b - lumMean) ** 2, 0) / lums.length);
+      // 질감 패치: 샘플 주변을 떠서 평균과의 차이(미세 질감)만 칠할 때 재사용
+      const S = 128;
+      const patch = document.createElement('canvas');
+      patch.width = S; patch.height = S;
+      const pctx = patch.getContext('2d', { willReadFrequently: true });
+      pctx.drawImage(composite, cx - S / 2, cy - S / 2, S, S, 0, 0, S, S);
+      const patchData = pctx.getImageData(0, 0, S, S);
+      state.coverSample = { x: cx, y: cy, mean, sd, patchData, patchSize: S };
+      updateCoverSampleInfo();
+      renderMainCanvas();
+      return true;
+    }
+    // 결정적 의사난수 (스탬프마다 질감 위치를 바꿔 반복 패턴이 티 나지 않게)
+    function coverHash(n) {
+      let h = Math.imul(n ^ 0x9e3779b9, 2654435761);
+      h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13;
+      return (h >>> 0) / 4294967296;
+    }
+    function applyCoverStep(layer, cx, cy) {
+      const sample = state.coverSample;
+      if (!sample) return;
+      const radius = Math.max(5, state.coverSize * 0.72);
+      const size = Math.ceil(radius * 2);
+      const stamp = document.createElement('canvas');
+      stamp.width = size; stamp.height = size;
+      const sCtx = stamp.getContext('2d', { willReadFrequently: true });
+      const img = sCtx.createImageData(size, size);
+      const seed = ++state._coverStampCount;
+      const S = sample.patchSize, pd = sample.patchData.data;
+      const offX = Math.floor(coverHash(seed * 3 + 1) * S);
+      const offY = Math.floor(coverHash(seed * 3 + 2) * S);
+      const flip = coverHash(seed * 3 + 3) > 0.5 ? -1 : 1;
+      const phase = coverHash(seed * 7 + 5) * Math.PI * 2;
+      const texGain = 0.85;
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const dx = x - radius, dy = y - radius;
+        const d = Math.hypot(dx, dy) / radius;
+        if (d >= 1) continue;
+        const fall = smoothstep(1 - d);
+        const alpha = state.coverStrength * (0.25 + 0.75 * fall);
+        // 패치에서 질감 잔차만 가져오고(반전/오프셋 변주), 큰 색 덩어리는 잘라냄
+        const px = ((offX + (flip > 0 ? x : size - x)) % S + S) % S;
+        const py = ((offY + y) % S + S) % S;
+        const pi = (py * S + px) * 4;
+        const i = (y * size + x) * 4;
+        const lowFreq = Math.sin((cx + dx) * 0.018 + phase) * Math.cos((cy + dy) * 0.015 + phase) * Math.min(7, sample.sd * 0.35);
+        for (let ch = 0; ch < 3; ch++) {
+          const residual = clampNum(pd[pi + ch] - sample.mean[ch], -40, 40);
+          img.data[i + ch] = clampNum(sample.mean[ch] + residual * texGain + lowFreq, 0, 255);
+        }
+        img.data[i + 3] = Math.round(alpha * 255);
+      }
+      sCtx.putImageData(img, 0, 0);
+      if (state.hasBackground) {
+        const dest = canvasToBgPoint(cx - radius, cy - radius);
+        const destSize = size / state.bgScale;
+        state.bgCanvas.getContext('2d', { willReadFrequently: true })
+          .drawImage(stamp, dest.x, dest.y, destSize, destSize);
+      }
+      if (layer && layer.type === 'cutout') {
+        const local = canvasToLayerLocal(layer, cx, cy);
+        const wCtx = layer.workCanvas.getContext('2d', { willReadFrequently: true });
+        wCtx.save();
+        wCtx.globalCompositeOperation = 'source-atop';
+        wCtx.translate(local.x, local.y);
+        wCtx.scale(layer.flipX ? -1 : 1, 1);
+        wCtx.rotate((-layer.rotation * Math.PI) / 180);
+        wCtx.scale(1 / layer.scale, 1 / layer.scale);
+        wCtx.drawImage(stamp, -radius, -radius, size, size);
+        wCtx.restore();
+        noteStrokeLocalPoint(local.x, local.y, radius / layer.scale + 2);
+      }
+      noteStrokeCanvasPoint(cx, cy, radius + 2);
+    }
+
+    // =========================================================================
+    // 매직 (매직 이레이저): 획 영역을 경계에서 안쪽으로 확산 채움 + 질감 노이즈
+    // =========================================================================
+    function inpaintCore(img, mask) {
+      const w = img.width, h = img.height, data = img.data;
+      const dist = new Int32Array(w * h).fill(-1);
+      const queue = new Int32Array(w * h);
+      let qh = 0, qt = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        if (!mask[p]) { dist[p] = 0; continue; }
+        const nearKnown = (x > 0 && !mask[p - 1]) || (x < w - 1 && !mask[p + 1]) ||
+          (y > 0 && !mask[p - w]) || (y < h - 1 && !mask[p + w]);
+        if (nearKnown) { dist[p] = 1; queue[qt++] = p; }
+      }
+      if (qt === 0) return false; // 영역 전체가 마스크면 채울 근거 없음
+      // 경계에서 안쪽으로: 이미 채워진 이웃 평균으로 채움 (빠른 확산)
+      while (qh < qt) {
+        const p = queue[qh++];
+        const x = p % w, y = (p / w) | 0;
+        let r = 0, g = 0, b = 0, n = 0;
+        const visit = q => {
+          if (dist[q] >= 0 && dist[q] < dist[p]) {
+            r += data[q * 4]; g += data[q * 4 + 1]; b += data[q * 4 + 2]; n++;
+          } else if (dist[q] === -1) {
+            dist[q] = dist[p] + 1; queue[qt++] = q;
+          }
+        };
+        if (x > 0) visit(p - 1);
+        if (x < w - 1) visit(p + 1);
+        if (y > 0) visit(p - w);
+        if (y < h - 1) visit(p + w);
+        if (n > 0) {
+          data[p * 4] = r / n; data[p * 4 + 1] = g / n; data[p * 4 + 2] = b / n;
+        }
+      }
+      // 확산 결과를 부드럽게 다듬기 (마스크 안쪽만, 방향 교대)
+      const iters = Math.min(28, 8 + Math.round(Math.max(w, h) / 14));
+      for (let it = 0; it < iters; it++) {
+        const forward = it % 2 === 0;
+        for (let yi = 0; yi < h; yi++) {
+          const y = forward ? yi : h - 1 - yi;
+          for (let xi = 0; xi < w; xi++) {
+            const x = forward ? xi : w - 1 - xi;
+            const p = y * w + x;
+            if (!mask[p]) continue;
+            let r = 0, g = 0, b = 0, n = 0;
+            if (x > 0) { r += data[(p - 1) * 4]; g += data[(p - 1) * 4 + 1]; b += data[(p - 1) * 4 + 2]; n++; }
+            if (x < w - 1) { r += data[(p + 1) * 4]; g += data[(p + 1) * 4 + 1]; b += data[(p + 1) * 4 + 2]; n++; }
+            if (y > 0) { r += data[(p - w) * 4]; g += data[(p - w) * 4 + 1]; b += data[(p - w) * 4 + 2]; n++; }
+            if (y < h - 1) { r += data[(p + w) * 4]; g += data[(p + w) * 4 + 1]; b += data[(p + w) * 4 + 2]; n++; }
+            if (n > 0) {
+              data[p * 4] = data[p * 4] * 0.45 + (r / n) * 0.55;
+              data[p * 4 + 1] = data[p * 4 + 1] * 0.45 + (g / n) * 0.55;
+              data[p * 4 + 2] = data[p * 4 + 2] * 0.45 + (b / n) * 0.55;
+            }
+          }
+        }
+      }
+      return true;
+    }
+    function estimateTextureSd(img, mask) {
+      const w = img.width, h = img.height, data = img.data;
+      let sum = 0, sum2 = 0, n = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w - 1; x++) {
+        const p = y * w + x;
+        if (mask[p] || mask[p + 1]) continue;
+        const l0 = 0.299 * data[p * 4] + 0.587 * data[p * 4 + 1] + 0.114 * data[p * 4 + 2];
+        const l1 = 0.299 * data[(p + 1) * 4] + 0.587 * data[(p + 1) * 4 + 1] + 0.114 * data[(p + 1) * 4 + 2];
+        const d = l1 - l0;
+        sum += d; sum2 += d * d; n++;
+      }
+      if (n < 30) return 0;
+      const mean = sum / n;
+      return Math.sqrt(Math.max(0, sum2 / n - mean * mean)) / Math.SQRT2;
+    }
+    // 한 표면(배경 또는 조각 작업 캔버스)의 획 영역을 인페인팅
+    function inpaintSurface(surface, points, radius, preserveAlpha) {
+      const W = surface.width, H = surface.height;
+      if (!points.length || W < 2 || H < 2) return false;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      points.forEach(pt => {
+        minX = Math.min(minX, pt.x); maxX = Math.max(maxX, pt.x);
+        minY = Math.min(minY, pt.y); maxY = Math.max(maxY, pt.y);
+      });
+      const pad = radius + 26; // 경계 바깥 샘플 확보
+      const x0 = Math.max(0, Math.floor(minX - pad)), y0 = Math.max(0, Math.floor(minY - pad));
+      const x1 = Math.min(W - 1, Math.ceil(maxX + pad)), y1 = Math.min(H - 1, Math.ceil(maxY + pad));
+      if (x1 <= x0 || y1 <= y0) return false;
+      const rw = x1 - x0 + 1, rh = y1 - y0 + 1;
+      // 마스크 래스터화 (획 점마다 원 스탬프, 테두리 잔상 제거용 2px 팽창 포함)
+      const mask = new Uint8Array(rw * rh);
+      const mr = radius + 2;
+      points.forEach(pt => {
+        const cx = pt.x - x0, cy = pt.y - y0;
+        const sx0 = Math.max(0, Math.floor(cx - mr)), sx1 = Math.min(rw - 1, Math.ceil(cx + mr));
+        const sy0 = Math.max(0, Math.floor(cy - mr)), sy1 = Math.min(rh - 1, Math.ceil(cy + mr));
+        for (let y = sy0; y <= sy1; y++) for (let x = sx0; x <= sx1; x++) {
+          if (Math.hypot(x - cx, y - cy) <= mr) mask[y * rw + x] = 1;
+        }
+      });
+      const ctx = surface.getContext('2d', { willReadFrequently: true });
+      const orig = ctx.getImageData(x0, y0, rw, rh);
+      // 큰 영역은 축소 해상도로 계산 후 합성 (멈춤 방지)
+      const maxDim = 384;
+      const scale = Math.min(1, maxDim / Math.max(rw, rh));
+      let filled;
+      if (scale < 1) {
+        const sw = Math.max(2, Math.round(rw * scale)), sh = Math.max(2, Math.round(rh * scale));
+        const srcC = document.createElement('canvas'); srcC.width = rw; srcC.height = rh;
+        srcC.getContext('2d').putImageData(orig, 0, 0);
+        const maskC = document.createElement('canvas'); maskC.width = rw; maskC.height = rh;
+        const mctx = maskC.getContext('2d');
+        const mimg = mctx.createImageData(rw, rh);
+        for (let p = 0; p < rw * rh; p++) {
+          const v = mask[p] ? 255 : 0;
+          mimg.data[p * 4] = v; mimg.data[p * 4 + 1] = v; mimg.data[p * 4 + 2] = v; mimg.data[p * 4 + 3] = 255;
+        }
+        mctx.putImageData(mimg, 0, 0);
+        const smallC = document.createElement('canvas'); smallC.width = sw; smallC.height = sh;
+        const sctx = smallC.getContext('2d', { willReadFrequently: true });
+        sctx.drawImage(srcC, 0, 0, sw, sh);
+        const smallMaskC = document.createElement('canvas'); smallMaskC.width = sw; smallMaskC.height = sh;
+        const smctx = smallMaskC.getContext('2d', { willReadFrequently: true });
+        smctx.drawImage(maskC, 0, 0, sw, sh);
+        const smallImg = sctx.getImageData(0, 0, sw, sh);
+        const smallMaskData = smctx.getImageData(0, 0, sw, sh).data;
+        const smallMask = new Uint8Array(sw * sh);
+        for (let p = 0; p < sw * sh; p++) smallMask[p] = smallMaskData[p * 4] > 110 ? 1 : 0;
+        if (!inpaintCore(smallImg, smallMask)) return false;
+        sctx.putImageData(smallImg, 0, 0);
+        const upC = document.createElement('canvas'); upC.width = rw; upC.height = rh;
+        const uctx = upC.getContext('2d', { willReadFrequently: true });
+        uctx.imageSmoothingEnabled = true;
+        uctx.drawImage(smallC, 0, 0, rw, rh);
+        filled = uctx.getImageData(0, 0, rw, rh);
+      } else {
+        filled = new ImageData(new Uint8ClampedArray(orig.data), rw, rh);
+        if (!inpaintCore(filled, mask)) return false;
+      }
+      // 주변 질감 수준만큼 노이즈를 얹어 매끈한 얼룩으로 티 나지 않게
+      const texSd = Math.min(16, estimateTextureSd(orig, mask));
+      const out = new ImageData(new Uint8ClampedArray(orig.data), rw, rh);
+      // 마스크 가장자리 페더링 (분리형 박스 블러)
+      const feather = new Float32Array(rw * rh);
+      for (let p = 0; p < rw * rh; p++) feather[p] = mask[p];
+      const blurPass = horizontal => {
+        const src = Float32Array.from(feather);
+        const R = 2;
+        for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++) {
+          let sum = 0, n = 0;
+          for (let k = -R; k <= R; k++) {
+            const xx = horizontal ? x + k : x, yy = horizontal ? y : y + k;
+            if (xx < 0 || yy < 0 || xx >= rw || yy >= rh) continue;
+            sum += src[yy * rw + xx]; n++;
+          }
+          feather[y * rw + x] = sum / n;
+        }
+      };
+      blurPass(true); blurPass(false);
+      for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++) {
+        const p = y * rw + x;
+        const f = feather[p];
+        if (f <= 0.003) continue;
+        const i = p * 4;
+        let noise = 0;
+        if (texSd > 0.6 && mask[p]) {
+          // 셀 단위 값 노이즈(질감 덩어리) + 미세 노이즈
+          const cell = coverHash(((x + x0) >> 2) * 73856093 ^ ((y + y0) >> 2) * 19349663);
+          const fine = coverHash((x + x0) * 83492791 ^ (y + y0) * 2971215073);
+          noise = (cell - 0.5) * texSd * 1.5 + (fine - 0.5) * texSd * 0.7;
+        }
+        for (let ch = 0; ch < 3; ch++) {
+          const v = clampNum(filled.data[i + ch] + noise, 0, 255);
+          out.data[i + ch] = orig.data[i + ch] * (1 - f) + v * f;
+        }
+        out.data[i + 3] = preserveAlpha ? orig.data[i + 3] : 255;
+      }
+      ctx.putImageData(out, x0, y0);
+      return true;
+    }
+    function applyMagicStroke(layer, points) {
+      if (!points || !points.length) return false;
+      const radius = Math.max(5, state.magicSize * 0.72);
+      let changed = false;
+      if (state.hasBackground) {
+        const bgPoints = points.map(pt => canvasToBgPoint(pt.x, pt.y));
+        if (inpaintSurface(state.bgCanvas, bgPoints, radius / state.bgScale, false)) changed = true;
+        points.forEach(pt => noteStrokeCanvasPoint(pt.x, pt.y, radius + 30));
+      }
+      if (layer && layer.type === 'cutout') {
+        const localPoints = points.map(pt => canvasToLayerLocal(layer, pt.x, pt.y));
+        const nearLayer = localPoints.some(pt =>
+          pt.x > -radius && pt.x < layer.width + radius && pt.y > -radius && pt.y < layer.height + radius);
+        if (nearLayer && inpaintSurface(layer.workCanvas, localPoints, radius / layer.scale, true)) {
+          changed = true;
+          localPoints.forEach(pt => noteStrokeLocalPoint(pt.x, pt.y, radius / layer.scale + 30));
+        }
+      }
+      return changed;
+    }
+
     // =========================================================================
     // 메인 캔버스 포인터(마우스 & 터치) 이벤트
     // =========================================================================
@@ -3193,6 +3588,7 @@
       let lastTap = null;          // 배경 더블탭 초기화 감지 (완료된 짧은 탭 기준)
       let downTime = 0;
       let lastCanvasPos = null; // 문지르기 캔버스 좌표 추적
+      let coverDownPt = null, coverStrokeStarted = false, lastCoverPos = null; // 덮기: 톡=샘플, 끌기=칠하기
       // 조각 중심이 캔버스 밖으로 나가 분실되지 않게 제한 (가장자리 반쯤 걸친 배치는 허용)
       function clampLayerCenter(layer) {
         layer.x = Math.min(mainCanvas.width, Math.max(0, layer.x));
@@ -3200,19 +3596,24 @@
       }
 
       function updateCursorOverlay(clientX, clientY, visible) {
-        if (!visible || (state.tool !== 'smudge' && state.tool !== 'eraser')) {
+        if (!visible || (state.tool !== 'smudge' && state.tool !== 'eraser' && state.tool !== 'cover' && state.tool !== 'magic')) {
           cursorEl.classList.add('hidden');
           return;
         }
         const rect = mainCanvas.getBoundingClientRect();
         const displayScale = rect.width / mainCanvas.width;
-        const sizePx = (state.tool === 'smudge' ? state.smudgeSize : state.eraserSize) * displayScale * 1.4;
+        const brushSize = state.tool === 'smudge' ? state.smudgeSize
+          : state.tool === 'cover' ? state.coverSize
+          : state.tool === 'magic' ? state.magicSize : state.eraserSize;
+        const sizePx = brushSize * displayScale * 1.4;
         cursorEl.style.width = `${Math.max(12, sizePx)}px`;
         cursorEl.style.height = `${Math.max(12, sizePx)}px`;
         cursorEl.style.left = `${clientX}px`;
         cursorEl.style.top = `${clientY}px`;
         cursorEl.style.backgroundColor = state.tool === 'smudge'
           ? 'rgba(56, 189, 248, 0.22)'
+          : state.tool === 'cover' ? 'rgba(244, 114, 182, 0.25)'
+          : state.tool === 'magic' ? 'rgba(192, 132, 252, 0.28)'
           : (state.eraserSubMode === 'erase' ? 'rgba(248, 113, 113, 0.22)'
             : (state.eraserSubMode === 'refine' ? 'rgba(167, 139, 250, 0.28)' : 'rgba(74, 222, 128, 0.22)'));
         cursorEl.classList.remove('hidden');
@@ -3397,6 +3798,28 @@
           }
           layer._alphaCache = null;
           scheduleLayerUpdate(layer, { fast: true });
+        } else if (state.tool === 'cover') {
+          if (!state.hasBackground && !state.layers.length) {
+            showToast('먼저 배경 사진이나 조각을 추가해주세요.');
+            state.isPointerDown = false;
+            return;
+          }
+          coverDownPt = pt;
+          coverStrokeStarted = false;
+          lastCoverPos = pt;
+          if (!state.coverSample) sampleCoverAt(pt.x, pt.y); // 첫 터치에서 바로 피부색 잡기
+          updateCursorOverlay(e.clientX, e.clientY, true);
+        } else if (state.tool === 'magic') {
+          if (!state.hasBackground && !state.layers.length) {
+            showToast('먼저 배경 사진이나 조각을 추가해주세요.');
+            state.isPointerDown = false;
+            return;
+          }
+          const layer = getSelectedLayer();
+          beginStrokeCapture('magic', layer);
+          state._magicPoints = [pt];
+          updateCursorOverlay(e.clientX, e.clientY, true);
+          renderMainCanvas();
         }
       });
 
@@ -3510,6 +3933,38 @@
           state.lastLocalPos = local;
           layer._alphaCache = null;
           scheduleLayerUpdate(layer, { fast: true });
+        } else if (state.tool === 'cover') {
+          const startPt = coverDownPt || pt;
+          if (!coverStrokeStarted && Math.hypot(pt.x - startPt.x, pt.y - startPt.y) < Math.max(8, state.coverSize * 0.22)) return;
+          if (!state.coverSample && !sampleCoverAt(startPt.x, startPt.y)) return;
+          if (!coverStrokeStarted) {
+            beginStrokeCapture('cover', layer);
+            coverStrokeStarted = true;
+            lastCoverPos = startPt;
+          }
+          const prev = lastCoverPos || pt;
+          const dist = Math.hypot(pt.x - prev.x, pt.y - prev.y);
+          const stepSize = Math.max(3, state.coverSize * 0.25);
+          const steps = Math.max(1, Math.ceil(dist / stepSize));
+          for (let sIdx = 1; sIdx <= steps; sIdx++) {
+            applyCoverStep(layer,
+              prev.x + ((pt.x - prev.x) * sIdx) / steps,
+              prev.y + ((pt.y - prev.y) * sIdx) / steps);
+          }
+          lastCoverPos = pt;
+          if (layer && layer.type === 'cutout') {
+            layer._alphaCache = null;
+            scheduleLayerUpdate(layer, { fast: true });
+          } else {
+            scheduleRender();
+          }
+        } else if (state.tool === 'magic') {
+          if (!state._magicPoints) state._magicPoints = [];
+          const last = state._magicPoints[state._magicPoints.length - 1];
+          if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) > Math.max(3, state.magicSize * 0.12)) {
+            state._magicPoints.push(pt);
+            scheduleRender();
+          }
         }
       });
 
@@ -3596,9 +4051,27 @@
             layer._bgKey = null; // 위치가 바뀌었으니 링 샘플만 다시
             scheduleLayerUpdate(layer);
           }
-        } else if (state.tool === 'eraser' || state.tool === 'smudge') {
+        } else if (state.tool === 'cover' && !coverStrokeStarted) {
+          // 끌지 않고 톡 터치: 피부색 다시 잡기 (히스토리 없음)
+          if (e) {
+            const upPt = getCanvasPoint(e.clientX, e.clientY);
+            if (sampleCoverAt(upPt.x, upPt.y)) showToast('피부색을 잡았어요. 옷 방향으로 선을 그으세요.');
+          }
+          coverDownPt = null;
+          renderMainCanvas();
+        } else if (state.tool === 'eraser' || state.tool === 'smudge' || state.tool === 'cover' || state.tool === 'magic') {
+          if (state.tool === 'magic') {
+            if (e && e.type === 'pointercancel') {
+              state._magicPoints = null; // 취소 시 적용하지 않음
+            } else {
+              applyMagicStroke(layer, state._magicPoints); // 떼는 순간 주변 색·질감으로 채움
+              state._magicPoints = null;
+            }
+          }
+          coverDownPt = null;
+          coverStrokeStarted = false;
           finishStrokeCapture(); // 한 획 단위 히스토리 저장
-          if (state.tool === 'smudge' && state.hasBackground) {
+          if ((state.tool === 'smudge' || state.tool === 'cover' || state.tool === 'magic') && state.hasBackground) {
             state._bgVersion++;
             // 문지른 배경 기준으로 모든 조각 배경 샘플 무효화
             state.layers.forEach(l => { if (l.type === 'cutout') l._bgKey = null; });
@@ -3645,6 +4118,8 @@
         smudge: '문지르기 모드 · 배경과 경계면을 문질러 섞으세요',
         eraser: state.eraserSubMode === 'erase' ? '부분 지우개 · 지울 부분을 문지르세요'
           : (state.eraserSubMode === 'refine' ? '경계 다듬기 · 머리카락 경계를 문질러 가닥을 살리세요' : '부분 복원 · 지운 영역을 다시 되살립니다'),
+        cover: '덮기 모드 · 피부를 톡 터치해 색을 잡고 옷 방향으로 그으세요',
+        magic: '매직 모드 · 지울 대상을 문지르고 떼면 주변으로 채워져요',
         extra: '텍스트 / 이모티콘 스티커 추가'
       };
       statusText.textContent = labels[toolName] || '';
@@ -3852,6 +4327,12 @@
       document.getElementById('valSmudgeStrength').textContent = `${Math.round(state.smudgeStrength * 100)}%`;
       document.getElementById('valEraserSize').textContent = `${state.eraserSize}px`;
       document.getElementById('valEraserOpacity').textContent = `${Math.round(state.eraserOpacity * 100)}%`;
+      state.coverSize = Number(document.getElementById('sliderCoverSize').value);
+      state.coverStrength = Number(document.getElementById('sliderCoverStrength').value) / 100;
+      state.magicSize = Number(document.getElementById('sliderMagicSize').value);
+      document.getElementById('valCoverSize').textContent = `${state.coverSize}px`;
+      document.getElementById('valCoverStrength').textContent = `${Math.round(state.coverStrength * 100)}%`;
+      document.getElementById('valMagicSize').textContent = `${state.magicSize}px`;
     }
 
     function setEraserSubMode(mode) {
@@ -4492,7 +4973,7 @@
 
     // 검증/디버그용 내부 상태 노출 (오프라인 동작에는 영향 없음)
     window.__changeEditor = { state, perfStats, updateLayerDisplay, scheduleLayerUpdate, flushPendingUpdates, addCutoutLayer, setBackgroundCanvas, exportCompositeImage, applyAutoConnectPreset, layerCorners, hitTestCornerHandle, undoLayerEdit, redoLayerEdit, renderMainCanvas,
-      cutoutStudio, applyRefineAt, canvasToBgPoint, clampBgTransform, resetBgTransform, invalidateBgSampling, setEraserSubMode, setCutoutMode, toggleCutoutMagnet, snapCutoutPoint, autoSegmentCutout, runAutoCutout, loadCutoutSourceCanvas, confirmCutout, setTool, getSelectedLayer };
+      cutoutStudio, applyRefineAt, canvasToBgPoint, clampBgTransform, resetBgTransform, invalidateBgSampling, setEraserSubMode, setCutoutMode, toggleCutoutMagnet, snapCutoutPoint, autoSegmentCutout, runAutoCutout, loadCutoutSourceCanvas, confirmCutout, setTool, getSelectedLayer, sampleCoverAt, applyCoverStep, applyMagicStroke, updateBrushUI };
 
     // 앱 시작
     window.addEventListener('DOMContentLoaded', initApp);
