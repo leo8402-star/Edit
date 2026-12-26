@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Editer v13</title>
+  <title>Editer v14</title>
   <style>
     /* =====================================================================
        100% 오프라인 내장 CSS (외부 CDN 및 폰트 의존성 없음)
@@ -950,7 +950,7 @@
       <button onclick="showHelpModal()" class="help-circle-btn" title="도움말">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </button>
-      <span class="offline-pill">100% OFFLINE · v13</span>
+      <span class="offline-pill">100% OFFLINE · v14</span>
     </div>
 
     <div class="home-hero">
@@ -967,7 +967,7 @@
           </svg>
         </div>
       </div>
-      <h1 class="home-title">Editer<span class="version-pill">v13</span></h1>
+      <h1 class="home-title">Editer<span class="version-pill">v14</span></h1>
       <p class="home-sub">잘라내고, 배경사진을 열고, 자연스럽게 연결하세요</p>
     </div>
 
@@ -1010,7 +1010,7 @@
       <button onclick="goHome()" class="header-icon-btn" title="홈으로">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <span class="header-title">Editer<span class="version-pill">v13</span></span>
+      <span class="header-title">Editer<span class="version-pill">v14</span></span>
     </div>
 
     <div class="header-right">
@@ -1486,6 +1486,8 @@
       const el = document.getElementById('brushCursor');
       if (el) el.classList.add('hidden');
     }
+    // 획 진행 중 탭 전환 시 획을 정리하는 함수 (setupMainCanvasEvents에서 등록)
+    let cancelActivePointerStroke = null;
 
     // 고급 설정을 펼치면 패널 내부만 스크롤해 설정이 바로 보이게 한다 (캔버스는 그대로)
     function setupAdvancedDetailsScroll() {
@@ -3018,6 +3020,7 @@
       return false;
     }
     function undoLayerEdit() {
+      if (state.isPointerDown || state._stroke) return; // 획 진행 중 취소하면 캡처와 어긋나 되살아남
       while (state.editHistoryIndex >= 0 &&
              !historyEntryApplicable(state.editHistory[state.editHistoryIndex], 'undo')) {
         state.editHistoryIndex--;
@@ -3028,6 +3031,7 @@
       applyHistoryEntry(entry, 'undo');
     }
     function redoLayerEdit() {
+      if (state.isPointerDown || state._stroke) return;
       while (state.editHistoryIndex < state.editHistory.length - 1 &&
              !historyEntryApplicable(state.editHistory[state.editHistoryIndex + 1], 'redo')) {
         state.editHistoryIndex++;
@@ -3286,6 +3290,12 @@
       const pctx = patch.getContext('2d', { willReadFrequently: true });
       pctx.drawImage(composite, cx - S / 2, cy - S / 2, S, S, 0, 0, S, S);
       const patchData = pctx.getImageData(0, 0, S, S);
+      // 캔버스 밖·투명 영역은 RGB가 0이라 질감 잔차가 어두운 얼룩이 됨 -> 평균색으로 채워 잔차 0으로
+      for (let i = 0; i < patchData.data.length; i += 4) {
+        if (patchData.data[i + 3] < 200) {
+          patchData.data[i] = mean[0]; patchData.data[i + 1] = mean[1]; patchData.data[i + 2] = mean[2];
+        }
+      }
       state.coverSample = { x: cx, y: cy, mean, sd, patchData, patchSize: S };
       updateCoverSampleInfo();
       renderMainCanvas();
@@ -3541,8 +3551,11 @@
       let changed = false;
       if (state.hasBackground) {
         const bgPoints = points.map(pt => canvasToBgPoint(pt.x, pt.y));
-        if (inpaintSurface(state.bgCanvas, bgPoints, radius / state.bgScale, false)) changed = true;
-        points.forEach(pt => noteStrokeCanvasPoint(pt.x, pt.y, radius + 30));
+        // 채움에 실패한 획(전체 마스크 등)은 히스토리에 빈 항목을 남기지 않음
+        if (inpaintSurface(state.bgCanvas, bgPoints, radius / state.bgScale, false)) {
+          changed = true;
+          points.forEach(pt => noteStrokeCanvasPoint(pt.x, pt.y, radius + 30));
+        }
       }
       if (layer && layer.type === 'cutout') {
         const localPoints = points.map(pt => canvasToLayerLocal(layer, pt.x, pt.y));
@@ -3808,7 +3821,10 @@
 
       mainCanvas.addEventListener('pointermove', e => {
         // 터치/펜은 닿아 움직일 때만, 마우스는 캔버스 위 이동 시에만 브러시 커서 표시
-        updateCursorOverlay(e.clientX, e.clientY, e.pointerType === 'mouse' || state.isPointerDown);
+        // 획 중에는 시작한 포인터만 커서를 움직임 (두 번째 손가락으로 점프 방지)
+        if (!state.isPointerDown || primaryPointerId === null || e.pointerId === primaryPointerId) {
+          updateCursorOverlay(e.clientX, e.clientY, e.pointerType === 'mouse' || state.isPointerDown);
+        }
         if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
         if (pinch && pointers.size >= 2) {
@@ -4069,6 +4085,51 @@
         }
       };
 
+      // 획/핀치 진행 중 탭이 바뀌면: 매직 미리보기는 버리고, 이미 칠해진 획은 히스토리에 확정해
+      // 고아 캡처·엉뚱한 샘플·다른 도구로 적용되는 일이 없게 함
+      cancelActivePointerStroke = () => {
+        if (!state.isPointerDown && !state._stroke && !state._magicPoints && !pinch) return;
+        const tool = state.tool;
+        const layer = getSelectedLayer();
+        if (pinch) {
+          const wasBg = pinch.type === 'bg';
+          const pinchLayer = pinch.layerId ? state.layers.find(l => l.id === pinch.layerId) : null;
+          pinch = null;
+          if (wasBg) { clampBgTransform(); invalidateBgSampling(); }
+          else if (pinchLayer && pinchLayer.type === 'cutout' && (pinchLayer.autoHarmonize || pinchLayer.autoHair)) {
+            pinchLayer._bgKey = null; scheduleLayerUpdate(pinchLayer);
+          }
+        }
+        state._magicPoints = null;
+        if (tool === 'magic') {
+          state._stroke = null; // 떼기 전이라 적용 없이 버림
+        } else if (state._stroke) {
+          finishStrokeCapture();
+          if ((tool === 'smudge' || tool === 'cover') && state.hasBackground) {
+            state._bgVersion++;
+            state.layers.forEach(l => { if (l.type === 'cutout') l._bgKey = null; });
+          }
+          if (layer && layer.type === 'cutout') { invalidateLayerMask(layer); scheduleLayerUpdate(layer); }
+          state.layers.forEach(l => { if (l.type === 'cutout' && l !== layer) scheduleLayerUpdate(l); });
+        } else if ((tool === 'move' || tool === 'skin') && layer && layer.type === 'cutout' &&
+                   (layer.autoHarmonize || layer.autoHair)) {
+          layer._bgKey = null;
+          scheduleLayerUpdate(layer);
+        }
+        coverDownPt = null;
+        coverStrokeStarted = false;
+        lastCoverPos = null;
+        lastCanvasPos = null;
+        state.lastLocalPos = null;
+        primaryPointerId = null;
+        draggingLayerId = null;
+        firstHitLayerId = null;
+        state.cornerDrag = null;
+        state.rotateDrag = null;
+        state.isPointerDown = false;
+        hideBrushCursor();
+      };
+
       mainCanvas.addEventListener('pointerup', endPointer);
       mainCanvas.addEventListener('pointercancel', endPointer);
       mainCanvas.addEventListener('pointerleave', hideBrushCursor);
@@ -4081,6 +4142,7 @@
     // =========================================================================
     function setTool(toolName) {
       hideBrushCursor(); // 탭 전환 직후에는 브러시 커서를 남기지 않음
+      if (cancelActivePointerStroke) cancelActivePointerStroke(); // 획 중 전환이면 먼저 정리
       state.tool = toolName;
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
