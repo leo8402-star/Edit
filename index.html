@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Editer v17</title>
+  <title>Editer v18</title>
   <style>
     /* =====================================================================
        100% 오프라인 내장 CSS (외부 CDN 및 폰트 의존성 없음)
@@ -950,7 +950,7 @@
       <button onclick="showHelpModal()" class="help-circle-btn" title="도움말">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </button>
-      <span class="offline-pill">100% OFFLINE · v17</span>
+      <span class="offline-pill">100% OFFLINE · v18</span>
     </div>
 
     <div class="home-hero">
@@ -967,7 +967,7 @@
           </svg>
         </div>
       </div>
-      <h1 class="home-title">Editer<span class="version-pill">v17</span></h1>
+      <h1 class="home-title">Editer<span class="version-pill">v18</span></h1>
       <p class="home-sub">잘라내고, 배경사진을 열고, 자연스럽게 연결하세요</p>
     </div>
 
@@ -1010,7 +1010,7 @@
       <button onclick="goHome()" class="header-icon-btn" title="홈으로">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <span class="header-title">Editer<span class="version-pill">v17</span></span>
+      <span class="header-title">Editer<span class="version-pill">v18</span></span>
     </div>
 
     <div class="header-right">
@@ -1162,16 +1162,18 @@
             <span id="valLight" class="slider-val">60%</span>
           </div>
           <div class="panel-header" style="padding-top:4px;border-top:1px solid rgba(51,65,85,0.5);">
-            <span class="panel-title" style="color:#6ee7b7;">🔍 선명도 · 노이즈 맞추기</span>
-            <label class="switch" title="선명도 노이즈 맞추기">
-              <input id="toggleAutoDetail" type="checkbox" checked onchange="onSkinSettingChange()">
-              <span class="switch-slider"></span>
-            </label>
+            <span class="panel-title" style="color:#6ee7b7;">🔍 선명도 수동 조절</span>
+            <span class="panel-hint">자동 보정 없음 · 0=원본</span>
           </div>
           <div class="slider-row">
-            <span class="slider-label w-label-lg">선명도 매칭 강도</span>
-            <input id="sliderDetail" type="range" min="0" max="100" value="60" oninput="onSkinSettingChange()" />
-            <span id="valDetail" class="slider-val">60%</span>
+            <span class="slider-label w-label-lg">부드럽게 ↔ 선명하게</span>
+            <input id="sliderDetail" type="range" min="-100" max="100" value="0" oninput="onSkinSettingChange()" />
+            <span id="valDetail" class="slider-val">0</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-label w-label-lg">그레인 수동</span>
+            <input id="sliderGrain" type="range" min="0" max="100" value="0" oninput="onSkinSettingChange()" />
+            <span id="valGrain" class="slider-val">0</span>
           </div>
           <div class="slider-row">
             <span class="slider-label w-label-sm">☀️ 밝기</span>
@@ -1380,7 +1382,7 @@
         <li><b>배경 핀치 줌:</b> 조각 밖 배경에서 두 손가락을 벌리거나 오므리면 배경사진만 확대·축소되고, 두 손가락을 함께 움직이면 배경 위치가 이동해요. 배경을 두 번 톡톡 누르면 원래 맞춤으로 돌아갑니다. 조각 위에서 시작한 핀치는 조각 크기·회전 조절이에요.</li>
         <li><b>10. 덮기:</b> [덮기]에서 피부 위를 먼저 톡 터치하면 그 지점의 피부색과 미세 질감을 잡아요. 이어서 옷 방향으로 선을 그으면 잡은 피부색으로 자연스럽게 덮입니다. 색을 다시 잡으려면 피부 위를 톡 터치하세요. 크기와 강도는 아래 슬라이더로 조절해요.</li>
         <li><b>11. 매직:</b> [매직]으로 지우고 싶은 대상 위를 문지르고 떼면, 문지른 영역을 주변 색과 질감으로 채워 지워요. 대상보다 조금 넓게 문지르면 더 자연스럽고, 실행취소로 되돌릴 수 있어요.</li>
-        <li><b>9. 빛 · 선명도 맞추기:</b> [자연스럽게 연결]에 배경 빛 방향과 선명도·노이즈 매칭이 함께 들어갑니다(기본 켜짐). [피부 보정]의 고급 설정에서 강도를 줄이거나 끌 수 있어요.</li>
+        <li><b>9. 빛 방향 · 선명도:</b> [자연스럽게 연결]에는 배경 빛 방향만 함께 들어갑니다. 선명도는 자동으로 보정하지 않으니, 필요하면 [피부 보정] 고급 설정의 [선명도 수동 조절]에서 -100(부드럽게)~0(원본)~+100(선명하게)으로 직접 조절하세요. 그레인도 수동 슬라이더(기본 0)예요.</li>
       </ul>
       <button onclick="document.getElementById('helpModal').classList.add('hidden')" class="help-close-btn">확인</button>
     </div>
@@ -1733,8 +1735,8 @@
           temp.height = h;
           temp.getContext('2d').drawImage(img, 0, 0, w, h);
 
-          saveCutoutToGallery(temp, false);
-          addCutoutLayer(temp, mainCanvas.width / 2 + idx * 18, mainCanvas.height / 2 + idx * 18, 1);
+          const deckId = saveCutoutToGallery(temp, false);
+          addCutoutLayer(temp, mainCanvas.width / 2 + idx * 18, mainCanvas.height / 2 + idx * 18, 1, deckId);
           document.getElementById('homeScreen').classList.add('hidden');
           if (idx === files.length - 1) {
             setTool('skin');
@@ -1795,6 +1797,7 @@
       };
       state.savedCutouts.unshift(saved);
       renderCutoutGallery();
+      return saved.id;
       
     }
 
@@ -1808,7 +1811,7 @@
         btn.className = 'gallery-thumb checkerboard';
         btn.title = '클릭하여 캔버스에 붙여넣기';
         btn.onclick = () => {
-          addCutoutLayer(item.canvas, mainCanvas.width / 2, mainCanvas.height / 2, 1);
+          addCutoutLayer(item.canvas, mainCanvas.width / 2, mainCanvas.height / 2, 1, item.id);
         };
         const img = document.createElement('img');
         img.src = item.thumbUrl;
@@ -1818,14 +1821,15 @@
         const del = document.createElement('button');
         del.className = 'gallery-thumb-delete';
         del.textContent = '×';
-        del.title = '덱에서 삭제';
-        del.setAttribute('aria-label', '덱에서 조각 삭제');
-        // X는 덱 항목만 지우고 붙여넣기/캔버스 레이어는 건드리지 않음
+        del.title = '얼굴 삭제 (덱과 붙인 레이어)';
+        del.setAttribute('aria-label', '얼굴 삭제');
+        // X를 누르면 덱 항목과 그 얼굴로 붙여넣은 캔버스 레이어가 함께 사라짐
         del.addEventListener('pointerdown', e => { e.stopPropagation(); });
         del.addEventListener('click', e => {
           e.preventDefault();
           e.stopPropagation();
           state.savedCutouts = state.savedCutouts.filter(c => c.id !== item.id);
+          removeLayersBySourceCutout(item.id);
           renderCutoutGallery();
         });
         wrap.appendChild(btn);
@@ -1834,7 +1838,7 @@
       });
     }
 
-    function addCutoutLayer(sourceCanvas, x, y, initialScale = 1) {
+    function addCutoutLayer(sourceCanvas, x, y, initialScale = 1, sourceCutoutId = null) {
       const maxInitialW = mainCanvas.width * 0.45;
       let scale = initialScale;
       if (sourceCanvas.width * scale > maxInitialW) {
@@ -1847,6 +1851,7 @@
       const workCanvas = cloneCanvas(sourceCanvas);
       const layer = {
         id: 'layer_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        sourceCutoutId: sourceCutoutId,
         type: 'cutout',
         originalCanvas: cloneCanvas(sourceCanvas),
         workCanvas: workCanvas,
@@ -1868,8 +1873,8 @@
         edgeFeather: 35,
         autoLight: true,
         lightStrength: 60,
-        autoDetail: true,
-        detailStrength: 60,
+        manualSharpness: 0,
+        manualGrain: 0,
         brightness: 0,
         contrast: 0,
         saturation: 0,
@@ -2464,13 +2469,14 @@
       // 빛/선명도는 자체 슬라이더가 곧 강도 (마스터 강도에 곱해져 약해지지 않게 분리)
       const lightStrength = (hasBg && layer.autoLight !== false)
         ? clamp01((layer.lightStrength == null ? 60 : layer.lightStrength) / 100) : 0;
-      const detailStrength = (hasBg && layer.autoDetail !== false)
-        ? clamp01((layer.detailStrength == null ? 60 : layer.detailStrength) / 100) : 0;
+      // 선명도는 자동 보정하지 않음: 수동 슬라이더(-100~100, 기본 0=원본)만 적용.
+      // 옛 detailStrength/autoDetail 값은 마이그레이션에서 무시한다.
+      const manualSharp = clampNum(layer.manualSharpness == null ? 0 : layer.manualSharpness, -100, 100) / 100;
+      const manualGrain = clamp01((layer.manualGrain == null ? 0 : layer.manualGrain) / 100);
       // 체감 곡선: 60은 자연스럽게, 100은 확실히 보이게 (0은 완전 무효과)
       const lightEff = lightStrength * (0.75 + 0.85 * lightStrength);   // 60→0.76, 100→1.60
-      const detailEff = detailStrength * (0.8 + 0.7 * detailStrength);  // 60→0.73, 100→1.50
       let ring = null, skinGrad = null, hairGrad = null;
-      if (skinStrength > 0 || hairNorm > 0 || lightStrength > 0 || detailStrength > 0) {
+      if (skinStrength > 0 || hairNorm > 0 || lightStrength > 0) {
         const bgKey = [state._bgVersion, Math.round(layer.x), Math.round(layer.y), layer.scale.toFixed(3), Math.round(layer.rotation), layer.flipX ? 1 : 0,
           state.bgScale.toFixed(3), Math.round(state.bgX), Math.round(state.bgY)].join('|');
         if (layer._bgKey !== bgKey || !layer._ring) {
@@ -2491,19 +2497,11 @@
       const light = (ring && ring.light && lightStrength > 0) ? ring.light : null;
       layer._lightDir = light ? { gx: light.gx, gy: light.gy } : { gx: 0, gy: 0 };
       layer._lightNorm = light ? lightStrength : 0; // 그림자 진하기/이동용
-      // 선명도 매칭 계수: 배경이 흐리면 디테일 감쇠(블러), 선명하면 디테일 증폭(샤픈), 상한 적용
-      let detailK = 0; // + 샤픈, - 블러
-      const fgHF = layer._fgStats.hf || 0;
-      if (detailStrength > 0 && ring) {
-        const ratio = ring.hf / Math.max(fgHF, 0.35);
-        if (ratio < 0.9) detailK = -Math.min(0.85, clampNum((0.9 - ratio) * 1.7, 0, 0.88) * detailEff);
-        else if (ratio > 1.12) detailK = Math.min(0.9, clampNum((ratio - 1.12) * 0.85, 0, 0.8) * detailEff);
-      }
+      // 선명도 수동 계수: 음수=디테일 감쇠(부드럽게), 양수=디테일 증폭(선명하게), 0=원본
+      const detailK = manualSharp < 0 ? manualSharp * 0.85 : manualSharp * 0.9;
       layer._detailK = detailK;
-      // 그레인: 배경 노이즈가 조각보다 클 때만 그 차이만큼
-      const grainAmp = (ring && detailStrength > 0)
-        ? Math.min(9, clampNum((ring.noise - fgHF * 0.55 - 1.5) * 0.30, 0, 7) * detailEff)
-        : 0; // 선명도 토글을 끄면 그레인도 완전히 꺼짐
+      // 그레인 수동: 기본 0, 사용자가 올린 만큼만
+      const grainAmp = manualGrain * 9;
 
       // 재사용 버퍼
       if (!layer._outImg || layer._outImg.width !== w || layer._outImg.height !== h) layer._outImg = new ImageData(w, h);
@@ -2572,8 +2570,8 @@
           }
           labToRgb(L, A, B, tmpRgb);
           let r = tmpRgb[0], g = tmpRgb[1], b = tmpRgb[2];
-          // 선명도 매칭: 디테일(원본-저주파)을 감쇠/증폭 (색 이동이 반영된 저주파 기준)
-          if (detailK !== 0 && dist > 2) {
+          // 선명도 수동: 디테일(원본-저주파)을 감쇠/증폭 (색 이동이 반영된 저주파 기준)
+          if (detailK > 0 && dist > 2) { // 선명하게만 픽셀 디테일 증폭, 부드럽게는 아래 블러 블렌드
             const si2 = p * 3;
             r += (mask.effRGB[si2] - mask.srcLow[si2]) * detailK;
             g += (mask.effRGB[si2 + 1] - mask.srcLow[si2 + 1]) * detailK;
@@ -2599,7 +2597,7 @@
               }
             }
           }
-          if (grainAmp > 0.15 && (detailStrength > 0 ? dist > 2 : (sw > 0.1 || hw > 0.1))) {
+          if (grainAmp > 0.15 && dist > 2) {
             const hash = (((p * 2654435761) >>> 24) / 255 - 0.5) * 2 * grainAmp;
             r += hash; g += hash; b += hash;
           }
@@ -2633,6 +2631,41 @@
       dCtx.filter = `brightness(${bVal}%) contrast(${cVal}%) saturate(${sVal}%) hue-rotate(${layer.hue}deg)`;
       dCtx.drawImage(tempCanvas, 0, 0);
       dCtx.restore();
+      if (detailK < 0) {
+        // 부드럽게: 표시본 RGB만 박스 블러와 섞음 (알파는 그대로, 가장자리 번짐 없음)
+        const amt = Math.min(0.92, 0.25 + 0.75 * (-detailK));
+        const rad2 = Math.max(1, Math.round(1 + 5 * (-detailK)));
+        const img2 = dCtx.getImageData(0, 0, w, h);
+        const src2 = new Uint8ClampedArray(img2.data);
+        const tmp2 = new Float32Array(w * h * 3);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          let sr = 0, sg = 0, sb = 0, cnt = 0;
+          for (let dx = -rad2; dx <= rad2; dx++) {
+            const xx = x + dx; if (xx < 0 || xx >= w) continue;
+            const i2 = (y * w + xx) * 4; if (src2[i2 + 3] < 20) continue;
+            sr += src2[i2]; sg += src2[i2 + 1]; sb += src2[i2 + 2]; cnt++;
+          }
+          const o = (y * w + x) * 3;
+          tmp2[o] = cnt ? sr / cnt : src2[(y * w + x) * 4];
+          tmp2[o + 1] = cnt ? sg / cnt : src2[(y * w + x) * 4 + 1];
+          tmp2[o + 2] = cnt ? sb / cnt : src2[(y * w + x) * 4 + 2];
+        }
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i2 = (y * w + x) * 4;
+          if (src2[i2 + 3] < 20) continue;
+          let sr = 0, sg = 0, sb = 0, cnt = 0;
+          for (let dy = -rad2; dy <= rad2; dy++) {
+            const yy = y + dy; if (yy < 0 || yy >= h) continue;
+            const q = yy * w + x; if (src2[q * 4 + 3] < 20) continue;
+            sr += tmp2[q * 3]; sg += tmp2[q * 3 + 1]; sb += tmp2[q * 3 + 2]; cnt++;
+          }
+          if (!cnt) continue;
+          img2.data[i2] += (sr / cnt - img2.data[i2]) * amt;
+          img2.data[i2 + 1] += (sg / cnt - img2.data[i2 + 1]) * amt;
+          img2.data[i2 + 2] += (sb / cnt - img2.data[i2 + 2]) * amt;
+        }
+        dCtx.putImageData(img2, 0, 0);
+      }
 
       buildContactShadow(layer, hasBg ? master : 0, layer._lightNorm || 0);
       perfStats.updates++;
@@ -4265,7 +4298,7 @@
 
       const statusText = document.getElementById('statusText');
       const quickActions = document.getElementById('quickLayerActions');
-      quickActions.classList.toggle('hidden', toolName !== 'move');
+      quickActions.classList.toggle('hidden', !(toolName === 'move' || toolName === 'skin' || toolName === 'extra') || !getSelectedLayer());
 
       const labels = {
         move: '이동/변형 모드 · 조각 드래그·모서리 조절, 배경 두 손가락 확대',
@@ -4352,6 +4385,8 @@
 
     function syncUIWithSelectedLayer() {
       const layer = getSelectedLayer();
+      const qa = document.getElementById('quickLayerActions');
+      if (qa) qa.classList.toggle('hidden', !(state.tool === 'move' || state.tool === 'skin' || state.tool === 'extra') || !layer);
       updateUndoRedoButtons();
       if (!layer) return;
       syncTransformUI();
@@ -4370,9 +4405,10 @@
         document.getElementById('toggleAutoLight').checked = layer.autoLight !== false;
         document.getElementById('sliderLight').value = layer.lightStrength == null ? 60 : layer.lightStrength;
         document.getElementById('valLight').textContent = `${layer.lightStrength == null ? 60 : layer.lightStrength}%`;
-        document.getElementById('toggleAutoDetail').checked = layer.autoDetail !== false;
-        document.getElementById('sliderDetail').value = layer.detailStrength == null ? 60 : layer.detailStrength;
-        document.getElementById('valDetail').textContent = `${layer.detailStrength == null ? 60 : layer.detailStrength}%`;
+        document.getElementById('sliderDetail').value = layer.manualSharpness == null ? 0 : layer.manualSharpness;
+        document.getElementById('valDetail').textContent = `${layer.manualSharpness == null ? 0 : layer.manualSharpness}`;
+        document.getElementById('sliderGrain').value = layer.manualGrain == null ? 0 : layer.manualGrain;
+        document.getElementById('valGrain').textContent = `${layer.manualGrain == null ? 0 : layer.manualGrain}`;
 
         document.getElementById('sliderBrightness').value = layer.brightness;
         document.getElementById('valBrightness').textContent = layer.brightness;
@@ -4404,8 +4440,8 @@
       layer.edgeFeather = Number(document.getElementById('sliderFeather').value);
       layer.autoLight = document.getElementById('toggleAutoLight').checked;
       layer.lightStrength = Number(document.getElementById('sliderLight').value);
-      layer.autoDetail = document.getElementById('toggleAutoDetail').checked;
-      layer.detailStrength = Number(document.getElementById('sliderDetail').value);
+      layer.manualSharpness = Number(document.getElementById('sliderDetail').value);
+      layer.manualGrain = Number(document.getElementById('sliderGrain').value);
       layer.brightness = Number(document.getElementById('sliderBrightness').value);
       layer.contrast = Number(document.getElementById('sliderContrast').value);
       layer.saturation = Number(document.getElementById('sliderSaturation').value);
@@ -4415,7 +4451,8 @@
       document.getElementById('valHairHarmonize').textContent = `${layer.hairStrength}%`;
       document.getElementById('valFeather').textContent = `${layer.edgeFeather}%`;
       document.getElementById('valLight').textContent = `${layer.lightStrength}%`;
-      document.getElementById('valDetail').textContent = `${layer.detailStrength}%`;
+      document.getElementById('valDetail').textContent = `${layer.manualSharpness}`;
+      document.getElementById('valGrain').textContent = `${layer.manualGrain}`;
       document.getElementById('valBrightness').textContent = layer.brightness;
       document.getElementById('valContrast').textContent = layer.contrast;
       document.getElementById('valSaturation').textContent = layer.saturation;
@@ -4449,8 +4486,8 @@
       layer.edgeFeather = 35;
       layer.autoLight = true;
       layer.lightStrength = 60;
-      layer.autoDetail = true;
-      layer.detailStrength = 60;
+      layer.manualSharpness = 0;
+      layer.manualGrain = 0;
       layer.brightness = 0; layer.contrast = 0; layer.saturation = 0; layer.hue = 0;
       layer._bgKey = null;
       syncUIWithSelectedLayer();
@@ -4513,7 +4550,7 @@
       const layer = getSelectedLayer();
       if (!layer) return;
       if (layer.type === 'cutout') {
-        addCutoutLayer(layer.workCanvas, layer.x + 25, layer.y + 25, layer.scale);
+        addCutoutLayer(layer.workCanvas, layer.x + 25, layer.y + 25, layer.scale, layer.sourceCutoutId || null);
         const copy = getSelectedLayer();
         if (copy && copy !== layer) {
           copy.scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, layer.scale)); // 초기 배치 상한에 걸려 줄어들지 않게 원래 크기 복원
@@ -4527,8 +4564,8 @@
           copy.edgeFeather = layer.edgeFeather;
           copy.autoLight = layer.autoLight;
           copy.lightStrength = layer.lightStrength;
-          copy.autoDetail = layer.autoDetail;
-          copy.detailStrength = layer.detailStrength;
+          copy.manualSharpness = layer.manualSharpness == null ? 0 : layer.manualSharpness;
+          copy.manualGrain = layer.manualGrain == null ? 0 : layer.manualGrain;
           copy.brightness = layer.brightness;
           copy.contrast = layer.contrast;
           copy.saturation = layer.saturation;
@@ -4565,8 +4602,8 @@
       layer.edgeFeather = 35;
       layer.autoLight = true;
       layer.lightStrength = 60;
-      layer.autoDetail = true;
-      layer.detailStrength = 60;
+      layer.manualSharpness = 0;
+      layer.manualGrain = 0;
       layer.brightness = 0; layer.contrast = 0; layer.saturation = 0; layer.hue = 0;
       // 초기화도 한 단계로 되돌릴 수 있게 전체 레이어 패치로 기록
       pushEditHistory({
@@ -4580,12 +4617,31 @@
       renderMainCanvas();
     }
 
-    function deleteSelectedLayer() {
-      if (!state.selectedId) return;
-      state.layers = state.layers.filter(l => l.id !== state.selectedId);
-      state.selectedId = state.layers.length ? state.layers[state.layers.length - 1].id : null;
+    function afterLayersRemoved(removedIds) {
+      if (removedIds && removedIds.length) {
+        removedIds.forEach(id => _pendingUpdates.delete(id));
+        // 삭제된 레이어의 획 패치는 히스토리에서 제거해 실행취소로 되살아나지 않게 함
+        state.editHistory = state.editHistory.filter(en => !en.layerId || !removedIds.includes(en.layerId));
+        state.editHistoryIndex = Math.min(state.editHistoryIndex, state.editHistory.length - 1);
+      }
+      if (!state.layers.some(l => l.id === state.selectedId)) {
+        state.selectedId = state.layers.length ? state.layers[state.layers.length - 1].id : null;
+      }
+      hideBrushCursor();
       syncUIWithSelectedLayer();
       renderMainCanvas();
+    }
+    function removeLayersBySourceCutout(cutoutId) {
+      const removed = state.layers.filter(l => l.sourceCutoutId === cutoutId).map(l => l.id);
+      if (!removed.length) return;
+      state.layers = state.layers.filter(l => l.sourceCutoutId !== cutoutId);
+      afterLayersRemoved(removed);
+    }
+    function deleteSelectedLayer() {
+      if (!state.layers.length) return;
+      const target = getSelectedLayer() || state.layers[state.layers.length - 1];
+      state.layers = state.layers.filter(l => l.id !== target.id);
+      afterLayersRemoved([target.id]);
     }
 
     // =========================================================================
@@ -5021,8 +5077,7 @@
         ctx.globalCompositeOperation = 'destination-in';
         ctx.drawImage(maskCanvas, 0, 0);
         ctx.globalCompositeOperation = 'source-over';
-        saveCutoutToGallery(cutCanvas, false);
-        addCutoutLayer(cutCanvas, mainCanvas.width / 2, mainCanvas.height / 2, 1);
+        addCutoutLayer(cutCanvas, mainCanvas.width / 2, mainCanvas.height / 2, 1, saveCutoutToGallery(cutCanvas, false));
         closeCutoutModal();
         document.getElementById('homeScreen').classList.add('hidden');
         afterCutoutGuide('자동으로 잡은 영역을 잘라냈어요!');
@@ -5074,8 +5129,7 @@
       ctx.drawImage(sourceImg, -minX, -minY);
       ctx.restore();
 
-      saveCutoutToGallery(cutCanvas, false);
-      addCutoutLayer(cutCanvas, mainCanvas.width / 2, mainCanvas.height / 2, 1);
+      addCutoutLayer(cutCanvas, mainCanvas.width / 2, mainCanvas.height / 2, 1, saveCutoutToGallery(cutCanvas, false));
 
       closeCutoutModal();
       document.getElementById('homeScreen').classList.add('hidden');
