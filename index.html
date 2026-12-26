@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Editer v15</title>
+  <title>Editer v16</title>
   <style>
     /* =====================================================================
        100% 오프라인 내장 CSS (외부 CDN 및 폰트 의존성 없음)
@@ -950,7 +950,7 @@
       <button onclick="showHelpModal()" class="help-circle-btn" title="도움말">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </button>
-      <span class="offline-pill">100% OFFLINE · v15</span>
+      <span class="offline-pill">100% OFFLINE · v16</span>
     </div>
 
     <div class="home-hero">
@@ -967,7 +967,7 @@
           </svg>
         </div>
       </div>
-      <h1 class="home-title">Editer<span class="version-pill">v15</span></h1>
+      <h1 class="home-title">Editer<span class="version-pill">v16</span></h1>
       <p class="home-sub">잘라내고, 배경사진을 열고, 자연스럽게 연결하세요</p>
     </div>
 
@@ -1010,7 +1010,7 @@
       <button onclick="goHome()" class="header-icon-btn" title="홈으로">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <span class="header-title">Editer<span class="version-pill">v15</span></span>
+      <span class="header-title">Editer<span class="version-pill">v16</span></span>
     </div>
 
     <div class="header-right">
@@ -2039,15 +2039,21 @@
 
     function hairCandidateScore(r, g, b, skinW) {
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      if (lum > 185 || skinW > 0.55) return 0;
+      if (lum > 208) return 0;
       const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
       const sat = mx > 0 ? (mx - mn) / mx : 0;
       // 파란/초록 계열(벽·옷) 제외, 갈색·회색·검은 머리 허용
       if (b > r + 18 && b > g + 10) return 0;
       if (g > r + 22 && g > b + 10) return 0;
-      let s = clamp01((185 - lum) / 120);            // 어두울수록 강하게, 밝은 갈색/회색도 일부
-      s *= clamp01(1.15 - sat * 1.1);                 // 과포화 감쇠
-      s *= clamp01(1 - skinW * 1.25);
+      const warmBrown = r >= g && r > b + 28;         // 갈색 머리: 피부색과 겹쳐도 후보 유지
+      const grayish = sat < 0.14;                     // 회색 머리
+      if (skinW > 0.55 && !warmBrown && !grayish) return 0;
+      let s = clamp01((208 - lum) / 132);             // 어두울수록 강하게, 밝은 갈색/회색도 잡음
+      s *= clamp01(1.12 - sat * 0.8);                 // 과포화 감쇠 (갈색 채도는 허용)
+      // 갈색·회색 머리는 피부 가중치에 통째로 지워지지 않게 감쇠를 완화
+      if (warmBrown) s *= clamp01(1.15 - skinW * 0.55);
+      else if (grayish) s *= clamp01(1.08 - skinW * 0.8);
+      else s *= clamp01(1 - skinW * 1.25);
       if (lum < 22) s *= 0.75;                        // 순검정(눈동자/그림자) 약화
       return s;
     }
@@ -2078,12 +2084,31 @@
             // 위치 사전확률: 위쪽/옆쪽 강하게, 아래 중앙(옷·목 그림자) 약하게
             const posFactor = ny < 0.5 ? 1 : (nx > 0.55 ? 0.85 : clamp01(1 - (ny - 0.5) * 1.9));
             hs *= posFactor;
+            // 위쪽 영역은 머리카락 사전확률을 높여 갈색·회색 머리가 피부로만 잡히지 않게
+            if (ny < 0.42) hs *= 1 + (0.42 - ny) * 1.9;
           }
           hairW[p] = Math.round(clamp01(hs) * 255);
+          // 위쪽에서 머리카락으로 잡힌 픽셀은 피부 가중치를 낮춰 이중 보정 방지
+          if (hs > 0.32 && ny < 0.4) skinW[p] = Math.round(skinW[p] * 0.4);
         }
       }
       // 연결영역 필터: 작은 덩어리(눈썹·눈·안경테)와 아래쪽 큰 덩어리(옷)는 머리카락에서 제외
       filterHairComponents(layer, hairW, alpha, opaqueCountRef.v);
+      // 머리카락 가중치를 부드럽게: 가닥 밝기 차이로 동화량이 픽셀마다 달라져 얼룩지는 것 방지
+      {
+        const R = 3, tmpW = new Uint8Array(n);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          let sum = 0, cnt = 0;
+          for (let dx = -R; dx <= R; dx++) { const xx = x + dx; if (xx < 0 || xx >= w) continue; sum += hairW[y * w + xx]; cnt++; }
+          tmpW[y * w + x] = sum / cnt;
+        }
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          let sum = 0, cnt = 0;
+          for (let dy = -R; dy <= R; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; sum += tmpW[yy * w + x]; cnt++; }
+          const p = y * w + x;
+          if (alpha[p] >= 20) hairW[p] = Math.round(sum / cnt);
+        }
+      }
       // 거리 변환 (chamfer 2-pass): 안쪽 거리와 바깥쪽 거리
       const distIn = chamferDistance(alpha, w, h, true);
       const distOut = chamferDistance(alpha, w, h, false);
@@ -2149,8 +2174,8 @@
         lab[p * 3] = tmpLab[0] * 2; lab[p * 3 + 1] = tmpLab[1] * 2; lab[p * 3 + 2] = tmpLab[2] * 2;
         if ((p & 1) === 0) {
           const sw = skinW[p] / 255, hw = hairW[p] / 255;
-          if (sw > 0.55) { sL += tmpLab[0] * sw; sA += tmpLab[1] * sw; sB += tmpLab[2] * sw; sW += sw; }
-          if (hw > 0.55) { hL += tmpLab[0] * hw; hA += tmpLab[1] * hw; hB += tmpLab[2] * hw; hW += hw; }
+          if (sw > 0.55 && hw <= sw) { sL += tmpLab[0] * sw; sA += tmpLab[1] * sw; sB += tmpLab[2] * sw; sW += sw; }
+          if (hw > 0.3) { hL += tmpLab[0] * hw; hA += tmpLab[1] * hw; hB += tmpLab[2] * hw; hW += hw; }
         }
       }
       // 전경 고주파 에너지: 이웃 픽셀 차이 평균 (선명도/노이즈 매칭용, 내부만)
@@ -2357,14 +2382,15 @@
       };
     }
 
-    function sectorGradient(sectorLabs, fallbackLab) {
+    function sectorGradient(sectorLabs, fallbackLab, cap) {
       // 위치별 조명 기울기: base + gx*nx + gy*ny (nx,ny in -1..1)
       if (!fallbackLab) return null;
+      const lim = cap || 14;
       const L = i => (sectorLabs[i] && Math.abs(sectorLabs[i][0] - fallbackLab[0]) <= 26) ? sectorLabs[i] : fallbackLab;
       const top = L(0), right = L(1), bottom = L(2), left = L(3);
       const base = [0, 1, 2].map(k => (top[k] + right[k] + bottom[k] + left[k]) / 4);
-      const gx = [0, 1, 2].map(k => clampNum((right[k] - left[k]) / 2, -14, 14));
-      const gy = [0, 1, 2].map(k => clampNum((bottom[k] - top[k]) / 2, -14, 14));
+      const gx = [0, 1, 2].map(k => clampNum((right[k] - left[k]) / 2, -lim, lim));
+      const gy = [0, 1, 2].map(k => clampNum((bottom[k] - top[k]) / 2, -lim, lim));
       return { base, gx, gy };
     }
 
@@ -2379,8 +2405,12 @@
       const master = clampNum((layer.masterStrength == null ? 75 : layer.masterStrength) / 75, 0, 1.34);
       const hasBg = state.hasBackground;
       const skinStrength = (hasBg && layer.autoHarmonize) ? clamp01((layer.harmonizeStrength / 100) * master) : 0;
-      const hairStrength = (hasBg && layer.autoHair) ? clamp01((layer.hairStrength / 100) * master) : 0;
-      const feather = layer.edgeFeather / 100;
+      // 머리카락 동화는 자체 슬라이더가 곧 강도 (마스터 강도에 곱해져 약해지지 않게 분리)
+      const hairNorm = (hasBg && layer.autoHair) ? clamp01(layer.hairStrength / 100) : 0;
+      const hairEff = hairNorm * (0.85 + 0.8 * hairNorm);   // 기본 75→1.09, 100→1.65
+      const feather = clamp01(layer.edgeFeather / 100);
+      // 경계 밴드 강도 곡선: 0은 무효과, 기본 35는 자연스럽게, 100은 확실히
+      const bandStrength = feather <= 0 ? 0 : clamp01(1.45 * feather / (feather + 0.32));
 
       // 빛/선명도는 자체 슬라이더가 곧 강도 (마스터 강도에 곱해져 약해지지 않게 분리)
       const lightStrength = (hasBg && layer.autoLight !== false)
@@ -2391,7 +2421,7 @@
       const lightEff = lightStrength * (0.75 + 0.85 * lightStrength);   // 60→0.76, 100→1.60
       const detailEff = detailStrength * (0.8 + 0.7 * detailStrength);  // 60→0.73, 100→1.50
       let ring = null, skinGrad = null, hairGrad = null;
-      if (skinStrength > 0 || hairStrength > 0 || lightStrength > 0 || detailStrength > 0) {
+      if (skinStrength > 0 || hairNorm > 0 || lightStrength > 0 || detailStrength > 0) {
         const bgKey = [state._bgVersion, Math.round(layer.x), Math.round(layer.y), layer.scale.toFixed(3), Math.round(layer.rotation), layer.flipX ? 1 : 0,
           state.bgScale.toFixed(3), Math.round(state.bgX), Math.round(state.bgY)].join('|');
         if (layer._bgKey !== bgKey || !layer._ring) {
@@ -2401,12 +2431,12 @@
         ring = layer._ring;
         if (ring) {
           skinGrad = sectorGradient(ring.skinSectorLab, ring.skinLab);
-          hairGrad = sectorGradient(ring.hairSectorLab, ring.hairLab);
+          hairGrad = sectorGradient(ring.hairSectorLab, ring.hairLab, 22);
         }
       }
       const fgSkin = layer._fgStats.skinLab, fgHair = layer._fgStats.hairLab;
-      const bgLow = (skinStrength > 0 || hairStrength > 0) ? getBgLow() : null;
-      const bandBase = (6 + feather * 18) / Math.max(0.35, layer.scale); // 화면 기준 6~24px 띠
+      const bgLow = (skinStrength > 0 || hairNorm > 0 || feather > 0) ? getBgLow() : null; // 경계만 켜도 밴드 블렌딩 동작
+      const bandBase = (3 + feather * 34) / Math.max(0.35, layer.scale); // 화면 기준 3~37px 띠 (기본 35에서 약 15px)
       const bandMax = bandBase;
       // 빛 방향: 배경 밝기 기울기를 조각 명암 기울기로 (그림자는 반대쪽으로)
       const light = (ring && ring.light && lightStrength > 0) ? ring.light : null;
@@ -2444,8 +2474,10 @@
           if (a === 0) continue;
           const dist = mask.distIn[p];
           const sw = (mask.skinW[p] / 255) * skinStrength;
-          const hw = (mask.hairW[p] / 255) * hairStrength;
-          const band = hw > sw ? bandBase * 0.55 : bandBase;   // 머리카락 쪽 좁게, 피부/턱 쪽 넓게
+          const hwRaw = mask.hairW[p] / 255;
+          // 약하게 잡힌 머리카락도 동화가 체감되게 가중치를 끌어올리되, 낮은 값(눈썹·옷 잔재)은 게이트로 차단
+          const hw = clamp01(Math.pow(hwRaw, 0.62) * smoothstep((hwRaw - 0.05) / 0.16)) * hairEff;
+          const band = hw > sw ? bandBase * (0.34 + 0.22 * feather) : bandBase;   // 머리카락 쪽 좁고 정밀하게, 피부/턱 쪽 넓게
           const inBand = dist <= band && bgLow;
           if (sw < 0.03 && hw < 0.03 && !inBand && dist > 3 && !light && detailK === 0 && grainAmp <= 0.15) {
             out[i] = src[i]; out[i + 1] = src[i + 1]; out[i + 2] = src[i + 2]; out[i + 3] = a;
@@ -2466,10 +2498,10 @@
             const tL = hairGrad.base[0] + hairGrad.gx[0] * nx + hairGrad.gy[0] * ny;
             const tA = hairGrad.base[1] + hairGrad.gx[1] * nx + hairGrad.gy[1] * ny;
             const tB = hairGrad.base[2] + hairGrad.gx[2] * nx + hairGrad.gy[2] * ny;
-            const k = hw * 1.12;
-            A += (tA - fgHair[1]) * k;
-            B += (tB - fgHair[2]) * k;
-            L += clampNum(tL - fgHair[0], -44, 44) * k * 0.98;  // 가닥 밝기 디테일(상대 차이) 보존
+            const k = Math.min(1.05, hw * 1.12);
+            A += clampNum(tA - fgHair[1], -60, 60) * k;
+            B += clampNum(tB - fgHair[2], -60, 60) * k;
+            L += clampNum(tL - fgHair[0], -60, 60) * k * 0.98;  // 가닥 밝기 디테일(상대 차이) 보존
           }
           if (light) {
             const covered = Math.max(sw, hw); // 피부/머리카락은 이미 방향별 색 이동을 받음
@@ -2488,7 +2520,7 @@
           }
           // 경계 밴드 블렌딩: 배경 저주파 흐름으로 잇고 원본 디테일(고주파)은 유지
           if (inBand) {
-            const wBand = 0.78 * Math.min(1, master) * Math.pow(1 - dist / Math.max(1, band), 1.6);
+            const wBand = bandStrength * Math.pow(1 - dist / Math.max(1, band), 1.3);
             if (wBand > 0.01) {
               const lx = (x - w / 2) * (layer.flipX ? -layer.scale : layer.scale);
               const ly = (y - h / 2) * layer.scale;
@@ -2509,11 +2541,13 @@
             const hash = (((p * 2654435761) >>> 24) / 255 - 0.5) * 2 * grainAmp;
             r += hash; g += hash; b += hash;
           }
-          // 알파: 1~2px 침식 후 부위별 페더
-          const erode = 1.8;
-          const featherPx = hw > sw ? 1.4 : 1.6 + feather * 3.2;
-          const alphaFactor = dist <= erode ? smoothstep(dist / Math.max(0.6, erode)) * 0.4
-            : 0.4 + 0.6 * smoothstep((dist - erode) / featherPx);
+          // 알파: 침식·페더 폭이 경계 슬라이더를 따라감 (0은 거의 원본, 100은 넓게 녹임)
+          const hairSide = hw > sw;
+          const erode = hairSide ? 0.3 + 2.0 * feather : 0.4 + 3.0 * feather;
+          const featherPx = hairSide ? 0.8 + 2.6 * feather : 1.2 + 6.0 * feather;
+          const aFloor = 0.5 - 0.28 * feather;
+          const alphaFactor = dist <= erode ? smoothstep(dist / Math.max(0.6, erode)) * aFloor
+            : aFloor + (1 - aFloor) * smoothstep((dist - erode) / featherPx);
           out[i] = clampNum(r, 0, 255);
           out[i + 1] = clampNum(g, 0, 255);
           out[i + 2] = clampNum(b, 0, 255);
