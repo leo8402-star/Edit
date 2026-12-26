@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Editer v14</title>
+  <title>Editer v15</title>
   <style>
     /* =====================================================================
        100% 오프라인 내장 CSS (외부 CDN 및 폰트 의존성 없음)
@@ -950,7 +950,7 @@
       <button onclick="showHelpModal()" class="help-circle-btn" title="도움말">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </button>
-      <span class="offline-pill">100% OFFLINE · v14</span>
+      <span class="offline-pill">100% OFFLINE · v15</span>
     </div>
 
     <div class="home-hero">
@@ -967,7 +967,7 @@
           </svg>
         </div>
       </div>
-      <h1 class="home-title">Editer<span class="version-pill">v14</span></h1>
+      <h1 class="home-title">Editer<span class="version-pill">v15</span></h1>
       <p class="home-sub">잘라내고, 배경사진을 열고, 자연스럽게 연결하세요</p>
     </div>
 
@@ -1010,7 +1010,7 @@
       <button onclick="goHome()" class="header-icon-btn" title="홈으로">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <span class="header-title">Editer<span class="version-pill">v14</span></span>
+      <span class="header-title">Editer<span class="version-pill">v15</span></span>
     </div>
 
     <div class="header-right">
@@ -2342,8 +2342,8 @@
       const lumMean = lumAvg.length ? lumAvg.reduce((a, b) => a + b, 0) / lumAvg.length : 128;
       const lumAt = i => sectorLum[i] === null ? lumMean : sectorLum[i];
       const light = {
-        gx: clampNum((lumAt(1) - lumAt(3)) * 0.16, -11, 11),  // +면 오른쪽이 밝음
-        gy: clampNum((lumAt(2) - lumAt(0)) * 0.16, -11, 11),  // +면 아래쪽이 밝음
+        gx: clampNum((lumAt(1) - lumAt(3)) * 0.32, -12, 12),  // +면 오른쪽이 밝음 (v15: 링이 좁아 기울기가 작게 잡히던 것 보정)
+        gy: clampNum((lumAt(2) - lumAt(0)) * 0.32, -12, 12),  // +면 아래쪽이 밝음
         sectorLum
       };
       return {
@@ -2382,10 +2382,14 @@
       const hairStrength = (hasBg && layer.autoHair) ? clamp01((layer.hairStrength / 100) * master) : 0;
       const feather = layer.edgeFeather / 100;
 
+      // 빛/선명도는 자체 슬라이더가 곧 강도 (마스터 강도에 곱해져 약해지지 않게 분리)
       const lightStrength = (hasBg && layer.autoLight !== false)
-        ? clamp01(((layer.lightStrength == null ? 60 : layer.lightStrength) / 100) * master) : 0;
+        ? clamp01((layer.lightStrength == null ? 60 : layer.lightStrength) / 100) : 0;
       const detailStrength = (hasBg && layer.autoDetail !== false)
-        ? clamp01(((layer.detailStrength == null ? 60 : layer.detailStrength) / 100) * master) : 0;
+        ? clamp01((layer.detailStrength == null ? 60 : layer.detailStrength) / 100) : 0;
+      // 체감 곡선: 60은 자연스럽게, 100은 확실히 보이게 (0은 완전 무효과)
+      const lightEff = lightStrength * (0.75 + 0.85 * lightStrength);   // 60→0.76, 100→1.60
+      const detailEff = detailStrength * (0.8 + 0.7 * detailStrength);  // 60→0.73, 100→1.50
       let ring = null, skinGrad = null, hairGrad = null;
       if (skinStrength > 0 || hairStrength > 0 || lightStrength > 0 || detailStrength > 0) {
         const bgKey = [state._bgVersion, Math.round(layer.x), Math.round(layer.y), layer.scale.toFixed(3), Math.round(layer.rotation), layer.flipX ? 1 : 0,
@@ -2407,19 +2411,20 @@
       // 빛 방향: 배경 밝기 기울기를 조각 명암 기울기로 (그림자는 반대쪽으로)
       const light = (ring && ring.light && lightStrength > 0) ? ring.light : null;
       layer._lightDir = light ? { gx: light.gx, gy: light.gy } : { gx: 0, gy: 0 };
+      layer._lightNorm = light ? lightStrength : 0; // 그림자 진하기/이동용
       // 선명도 매칭 계수: 배경이 흐리면 디테일 감쇠(블러), 선명하면 디테일 증폭(샤픈), 상한 적용
       let detailK = 0; // + 샤픈, - 블러
       const fgHF = layer._fgStats.hf || 0;
-      if (detailStrength > 0 && ring && fgHF > 0.12) {
-        const ratio = ring.hf / fgHF;
-        if (ratio < 0.85) detailK = -clampNum((0.85 - ratio) * 0.9, 0, 0.45) * detailStrength;
-        else if (ratio > 1.18) detailK = clampNum((ratio - 1.18) * 0.45, 0, 0.32) * detailStrength;
+      if (detailStrength > 0 && ring) {
+        const ratio = ring.hf / Math.max(fgHF, 0.35);
+        if (ratio < 0.9) detailK = -Math.min(0.85, clampNum((0.9 - ratio) * 1.7, 0, 0.88) * detailEff);
+        else if (ratio > 1.12) detailK = Math.min(0.9, clampNum((ratio - 1.12) * 0.85, 0, 0.8) * detailEff);
       }
       layer._detailK = detailK;
       // 그레인: 배경 노이즈가 조각보다 클 때만 그 차이만큼
       const grainAmp = (ring && detailStrength > 0)
-        ? clampNum((ring.noise - fgHF * 0.55 - 2.5) * 0.14, 0, 2.2) * detailStrength
-        : (ring ? clampNum((ring.noise - 4) * 0.16, 0, 2.4) * Math.min(1, master) : 0);
+        ? Math.min(9, clampNum((ring.noise - fgHF * 0.55 - 1.5) * 0.30, 0, 7) * detailEff)
+        : 0; // 선명도 토글을 끄면 그레인도 완전히 꺼짐
 
       // 재사용 버퍼
       if (!layer._outImg || layer._outImg.width !== w || layer._outImg.height !== h) layer._outImg = new ImageData(w, h);
@@ -2442,7 +2447,7 @@
           const hw = (mask.hairW[p] / 255) * hairStrength;
           const band = hw > sw ? bandBase * 0.55 : bandBase;   // 머리카락 쪽 좁게, 피부/턱 쪽 넓게
           const inBand = dist <= band && bgLow;
-          if (sw < 0.03 && hw < 0.03 && !inBand && dist > 3 && !light && detailK === 0) {
+          if (sw < 0.03 && hw < 0.03 && !inBand && dist > 3 && !light && detailK === 0 && grainAmp <= 0.15) {
             out[i] = src[i]; out[i + 1] = src[i + 1]; out[i + 2] = src[i + 2]; out[i + 3] = a;
             continue;
           }
@@ -2468,7 +2473,9 @@
           }
           if (light) {
             const covered = Math.max(sw, hw); // 피부/머리카락은 이미 방향별 색 이동을 받음
-            L += (light.gx * nx + light.gy * ny) * lightStrength * (1 - covered * 0.65);
+            const dL = (light.gx * nx + light.gy * ny) * lightEff * (1 - covered * 0.35);
+            const room = dL > 0 ? clamp01((96 - L) / 45) : clamp01((L - 4) / 45); // 양끝 클리핑 완화
+            L += dL * (0.35 + 0.65 * room);
           }
           labToRgb(L, A, B, tmpRgb);
           let r = tmpRgb[0], g = tmpRgb[1], b = tmpRgb[2];
@@ -2529,21 +2536,21 @@
       dCtx.drawImage(tempCanvas, 0, 0);
       dCtx.restore();
 
-      buildContactShadow(layer, hasBg ? master : 0);
+      buildContactShadow(layer, hasBg ? master : 0, layer._lightNorm || 0);
       perfStats.updates++;
       perfStats.lastMs = performance.now() - t0;
       perfStats.totalMs += perfStats.lastMs;
     }
 
     // 턱/머리 아래 약한 접촉 그림자 (렌더·내보내기 공통)
-    function buildContactShadow(layer, master) {
+    function buildContactShadow(layer, master, lightNorm) {
       const w = layer.width, h = layer.height;
       if (!layer._shadowCanvas) layer._shadowCanvas = document.createElement('canvas');
       const sc = layer._shadowCanvas;
       if (sc.width !== w || sc.height !== h) { sc.width = w; sc.height = h; }
       const sCtx = sc.getContext('2d', { willReadFrequently: true });
       sCtx.clearRect(0, 0, w, h);
-      const strength = 0.17 * Math.min(1, master == null ? 1 : master);
+      const strength = (0.15 + 0.17 * clamp01(lightNorm || 0)) * Math.min(1, master == null ? 1 : master); // 빛 강도 100에서 그림자도 진하게
       layer._shadowStrength = strength;
       if (strength <= 0.01 || !layer._mask) return;
       if (!layer._shadowImg || layer._shadowImg.width !== w) layer._shadowImg = new ImageData(w, h);
@@ -2628,8 +2635,9 @@
         const showOriginal = !hideOverlay && !forSample && state.compareOriginal && layer.id === state.selectedId && layer.type === 'cutout';
         if (!forSample && !showOriginal && layer.type === 'cutout' && layer._shadowCanvas && layer._shadowStrength > 0.01) {
           const ld = layer._lightDir || { gx: 0, gy: 0 };
-          const shX = clampNum(-ld.gx * 0.9, -14, 14) / Math.max(0.3, layer.scale);
-          const shY = (9 + clampNum(-ld.gy * 0.7, -7, 10)) / Math.max(0.3, layer.scale);
+          const shF = 0.7 + 1.5 * clamp01(layer._lightNorm || 0); // 빛 강도가 셀수록 그림자가 반대쪽으로 더 이동
+          const shX = clampNum(-ld.gx * 0.9 * shF, -26, 26) / Math.max(0.3, layer.scale);
+          const shY = (9 + clampNum(-ld.gy * 0.7 * shF, -10, 16)) / Math.max(0.3, layer.scale);
           ctx.drawImage(layer._shadowCanvas, -layer.width / 2 + shX, -layer.height / 2 + shY);
         }
         ctx.drawImage(showOriginal ? layer.originalCanvas : layer.displayCanvas, -layer.width / 2, -layer.height / 2);
