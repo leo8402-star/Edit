@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Editer v19</title>
+  <title>Editer v20</title>
   <style>
     /* =====================================================================
        100% 오프라인 내장 CSS (외부 CDN 및 폰트 의존성 없음)
@@ -458,35 +458,7 @@
       transform: translate(-50%, -50%);
     }
 
-    .status-badge {
-      position: absolute;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(51, 65, 85, 0.85);
-      color: #ffffff;
-      font-size: 12px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      pointer-events: none;
-      white-space: nowrap;
-      max-width: 92vw;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
 
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #38bdf8;
-      flex-shrink: 0;
-    }
 
     .quick-actions {
       position: absolute;
@@ -950,7 +922,7 @@
       <button onclick="showHelpModal()" class="help-circle-btn" title="도움말">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </button>
-      <span class="offline-pill">100% OFFLINE · v19</span>
+      <span class="offline-pill">100% OFFLINE · v20</span>
     </div>
 
     <div class="home-hero">
@@ -967,7 +939,7 @@
           </svg>
         </div>
       </div>
-      <h1 class="home-title">Editer<span class="version-pill">v19</span></h1>
+      <h1 class="home-title">Editer<span class="version-pill">v20</span></h1>
       <p class="home-sub">잘라내고, 배경사진을 열고, 자연스럽게 연결하세요</p>
     </div>
 
@@ -1010,7 +982,7 @@
       <button onclick="goHome()" class="header-icon-btn" title="홈으로">
         <svg class="icon-md" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      <span class="header-title">Editer<span class="version-pill">v19</span></span>
+      <span class="header-title">Editer<span class="version-pill">v20</span></span>
     </div>
 
     <div class="header-right">
@@ -1064,10 +1036,6 @@
       <div class="empty-hint-sub">1단계 [새 자르기]로 먼저 잘라내거나,<br>2단계 [배경사진]으로 배경을 열어 시작하세요</div>
     </div>
 
-    <div id="statusBadge" class="status-badge">
-      <span id="statusDot" class="status-dot"></span>
-      <span id="statusText">이동/크기 조절 모드 · 조각을 드래그하세요</span>
-    </div>
 
     <div id="quickLayerActions" class="quick-actions">
       <button onclick="flipSelectedLayer()" class="quick-btn" title="좌우 반전">
@@ -4232,21 +4200,9 @@
       const activePanel = document.getElementById(`panel-${toolName}`);
       if (activePanel) activePanel.classList.remove('hidden');
 
-      const statusText = document.getElementById('statusText');
       const quickActions = document.getElementById('quickLayerActions');
       quickActions.classList.toggle('hidden', !(toolName === 'move' || toolName === 'skin' || toolName === 'extra') || !getSelectedLayer());
 
-      const labels = {
-        move: '이동/변형 모드 · 조각 드래그·모서리 조절, 배경 두 손가락 확대',
-        skin: '피부톤 · 머리카락 자동 보정 · 주변 색감에 맞춰 동화합니다',
-        smudge: '문지르기 모드 · 배경과 경계면을 문질러 섞으세요',
-        eraser: state.eraserSubMode === 'erase' ? '부분 지우개 · 지울 부분을 문지르세요'
-          : (state.eraserSubMode === 'refine' ? '경계 다듬기 · 머리카락 경계를 문질러 가닥을 살리세요' : '부분 복원 · 지운 영역을 다시 되살립니다'),
-        cover: '덮기 모드 · 피부를 톡 터치해 색을 잡고 옷 방향으로 그으세요',
-        magic: '매직 모드 · 지울 대상을 문지르고 떼면 주변으로 채워져요',
-        extra: '텍스트 / 이모티콘 스티커 추가'
-      };
-      statusText.textContent = labels[toolName] || '';
 
       renderMainCanvas();
     }
